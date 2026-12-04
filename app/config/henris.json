@@ -1,0 +1,99 @@
+{
+  "_comment": "Henri's Bakery & Deli, Buckhead. Facts from the official site's schema.org data (https://www.henrisbakery.com/buckhead), read 2026-12-04. Re-check before go-live.",
+  "name": "Henri's Bakery & Deli",
+  "location": "Buckhead",
+  "address": "56 East Andrews Dr NW, Atlanta, GA 30305",
+  "site": "https://www.henrisbakery.com/buckhead",
+  "timezone": "America/New_York",
+  "lat": 33.842666,
+  "lon": -84.381105,
+  "business_day_cutoff_hour": 4,
+  "hours": {
+    "_comment": "0=Sunday. null = closed. [open, close] in local 24h hours.",
+    "0": null,
+    "1": [
+      7,
+      17
+    ],
+    "2": [
+      7,
+      17
+    ],
+    "3": [
+      7,
+      17
+    ],
+    "4": [
+      7,
+      17
+    ],
+    "5": [
+      7,
+      17
+    ],
+    "6": [
+      7,
+      17
+    ]
+  },
+  "special_hours": {
+    "2026-12-24": [
+      7,
+      15
+    ],
+    "2026-12-25": null,
+    "2026-12-26": null,
+    "2026-12-31": [
+      7,
+      15
+    ],
+    "2027-01-01": null
+  },
+  "pos_name": "Toast",
+  "pos_history_start": "2025-07-01",
+  "history": {
+    "_comment": "Where sales history comes from. toast_start = first day Toast was live (the nightly job asks Toast from here; earlier days come from Clover). earliest_day = first day the monthly bars/analysis may use (set it to the first Clover day when Clover history is imported; defaults to pos_history_start). Toast always wins on days both have.",
+    "toast_start": "2025-07-01",
+    "earliest_day": "2025-07-01",
+    "clover": {
+      "csv_dir": "clover-csv",
+      "date_order": "mdy",
+      "total_includes_tip": false,
+      "merchant_id_env": "CLOVER_MERCHANT_ID",
+      "token_env": "CLOVER_API_TOKEN",
+      "api_base": "https://api.clover.com"
+    }
+  },
+  "weather": {
+    "_comment": "Thresholds for classifying a day by weather. Measured on open hours only. Tuned on the Buckhead archive 2024-07..2026-12 so each class has enough days (see data/weather-report.md).",
+    "hot_high_f": 90,
+    "cold_mean_f": 40,
+    "rain_wet_in": 0.05,
+    "morning_hours": [
+      7,
+      11
+    ],
+    "afternoon_hours": [
+      11,
+      17
+    ],
+    "forecast_rain_pop_pct": 60,
+    "min_days": 15,
+    "min_baseline_days": 4,
+    "baseline_window_days": 42,
+    "min_effect_pct": 3,
+    "confidence": 0.95,
+    "bootstrap_n": 4000,
+    "baseline_weeks": 6,
+    "min_each_side": 2
+  },
+  "seasonal": {
+    "lookback_years_days": 364,
+    "target_window_weeks": 2,
+    "min_days": 3,
+    "clamp": [
+      0.8,
+      1.3
+    ]
+  }
+}

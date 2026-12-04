@@ -1,0 +1,32 @@
+# Live data and secrets: NEVER commit. Real data lives only on the host.
+app/data/
+data/
+demo-data/
+**/clover-csv/
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+*.env
+demo-passcode*
+*passcode*
+*.log
+*.pid
+*.tmp
+# Browser profiles / ezCater session
+ezcater-profile/
+*profile*/
+.playwright*/
+user-data/
+# Tooling and output
+node_modules/
+screenshots/
+screenshots-*/
+*.png.tmp
+.DS_Store
+Thumbs.db
+# Exports that may hold customer data
+*.csv
+!app/tests/fixtures/*-FAKE.csv

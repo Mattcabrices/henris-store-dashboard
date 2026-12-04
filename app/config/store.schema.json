@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Store config (config/<store>.json)",
+  "description": "One file per store. A store provides ONLY a Toast read-only API key (+ restaurant GUID if Toast requires it) and optionally Clover history; everything else here (address, coordinates, hours, holiday hours) is looked up by the bot from the store's page on henrisbakery.com and filled in. Secrets never live here: they are environment variables.",
+  "type": "object",
+  "required": ["name", "location", "address", "timezone", "lat", "lon", "business_day_cutoff_hour", "hours", "pos_history_start"],
+  "properties": {
+    "name": { "type": "string" },
+    "location": { "type": "string" },
+    "address": { "type": "string" },
+    "site": { "type": "string", "pattern": "^https://" },
+    "timezone": { "type": "string", "pattern": "^[A-Za-z_]+/[A-Za-z_]+$" },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+    "business_day_cutoff_hour": { "type": "integer", "minimum": 0, "maximum": 8 },
+    "hours": { "type": "object", "description": "keys 0..6 (0 = Sunday); null = closed; [open, close] local 24h hours", "required": ["0", "1", "2", "3", "4", "5", "6"] },
+    "special_hours": { "type": "object", "description": "'YYYY-MM-DD' -> null (closed) or [open, close]; holiday hours the bot reads from the store page" },
+    "pos_name": { "type": "string", "enum": ["Toast"] },
+    "pos_history_start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "history": {
+      "type": "object",
+      "description": "Where past sales come from. Toast wins on any day both Toast and Clover have.",
+      "properties": {
+        "toast_start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "first day on Toast; the nightly job asks Toast from here" },
+        "earliest_day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "first day shown/analysed; set to the first Clover day after importing Clover history" },
+        "clover": {
+          "type": "object",
+          "properties": {
+            "csv_dir": { "type": "string", "description": "folder (inside data/) scanned for Clover CSV exports" },
+            "date_order": { "type": "string", "enum": ["mdy", "dmy"] },
+            "total_includes_tip": { "type": "boolean" },
+            "merchant_id_env": { "type": "string" },
+            "token_env": { "type": "string" },
+            "api_base": { "type": "string", "pattern": "^https://" }
+          }
+        }
+      }
+    },
+    "weather": { "type": "object" },
+    "seasonal": { "type": "object" }
+  }
+}

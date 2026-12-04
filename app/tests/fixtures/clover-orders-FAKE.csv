@@ -1,0 +1,10 @@
+Order ID,Order Date,Customer Name,Customer Email,Customer Phone,Card Last 4,Employee,Note,Order Total,Tax,Tip,Discount,Status,Test Mode
+FAKE-A1,"3/4/2025 7:12 AM",Jane Q. Customer,jane.customer@example.invalid,404-555-0143,4242,Employee One,"leave at door, 12 Fake St",20.00,1.60,3.00,0,Paid,false
+FAKE-A2,"3/4/2025 7:48 AM",John Roe,john.roe@example.invalid,(404) 555-0188,1111,Employee Two,,10.80,0.80,1.00,0,Paid,false
+FAKE-A3,"3/4/2025 11:05 AM",Pat Smith,pat@example.invalid,4045550101,0005,Employee One,"Allergy: nuts
+call 404-555-0177",32.40,2.40,6.00,0,Paid,false
+FAKE-A4,"3/4/2025 11:30 AM",Void Person,void@example.invalid,404-555-0100,9999,Employee One,,99.99,7.00,0,0,Voided,false
+FAKE-A5,"3/4/2025 12:00 PM",Test Person,test@example.invalid,404-555-0101,8888,Employee One,,55.00,4.00,0,0,Paid,true
+FAKE-B1,"3/5/2025 2:15 AM",Night Owl,owl@example.invalid,404-555-0102,7777,Employee Two,,10.80,0.80,0,0,Paid,false
+FAKE-B2,"3/5/2025 8:00 AM",Dana Doe,dana@example.invalid,404-555-0103,6666,Employee Two,,"$1,080.00",80.00,0,0,Paid,false
+FAKE-D1,"3/7/2025 9:00 AM",Eve Example,eve@example.invalid,404-555-0104,5555,Employee One,,21.60,1.60,0,0,Paid,false

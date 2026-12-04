@@ -1,0 +1,88 @@
+[
+ {
+  "order_number": "EZ-7K2M9Q",
+  "status": "accepted",
+  "event_at": "2026-12-04T16:30:00Z",
+  "headcount": 25,
+  "fulfillment": "delivery",
+  "items": [
+   {
+    "name": "Boxed Lunch: Turkey & Swiss",
+    "quantity": 15,
+    "price": 13.5,
+    "options": [
+     "Chips",
+     "Cookie"
+    ]
+   }
+  ],
+  "subtotal": 202.5,
+  "fees": 25,
+  "tax": 20.25,
+  "tip": 20,
+  "total": 267.75,
+  "customer_name": "Jordan Testerson",
+  "company": "Example Corp LLC",
+  "phone": "(404) 555-0123",
+  "email": "jordan@example.com",
+  "address": "1 Peachtree Test St NE, Atlanta, GA 30309",
+  "delivery_instructions": "Gate code 9911; call 404-555-0188",
+  "notes": "Bill to card ending 1111"
+ },
+ {
+  "order_number": "EZ-8P4R1T",
+  "status": "submitted",
+  "event_at": "2026-12-06T13:00:00Z",
+  "headcount": 40,
+  "fulfillment": "pickup",
+  "items": [
+   {
+    "name": "Pastry Platter (large)",
+    "quantity": 2,
+    "price": 79,
+    "options": [
+     "Call jordan@example.com or 404-555-0101"
+    ]
+   }
+  ],
+  "subtotal": 158,
+  "fees": 0,
+  "tax": 14.06,
+  "tip": 0,
+  "total": 172.06,
+  "customer_name": "Jordan Testerson",
+  "company": "Example Corp LLC",
+  "phone": "(404) 555-0123",
+  "email": "jordan@example.com",
+  "address": "1 Peachtree Test St NE, Atlanta, GA 30309",
+  "delivery_instructions": "Gate code 9911; call 404-555-0188",
+  "notes": "Bill to card ending 1111"
+ },
+ {
+  "order_number": "EZ-2C6V0B",
+  "status": "cancelled",
+  "event_at": "2026-12-07T17:00:00Z",
+  "headcount": 12,
+  "fulfillment": "delivery",
+  "items": [
+   {
+    "name": "Sandwich Tray",
+    "quantity": 1,
+    "price": 95,
+    "options": []
+   }
+  ],
+  "subtotal": 95,
+  "fees": 15,
+  "tax": 9.79,
+  "tip": 10,
+  "total": 129.79,
+  "customer_name": "Jordan Testerson",
+  "company": "Example Corp LLC",
+  "phone": "(404) 555-0123",
+  "email": "jordan@example.com",
+  "address": "1 Peachtree Test St NE, Atlanta, GA 30309",
+  "delivery_instructions": "Gate code 9911; call 404-555-0188",
+  "notes": "Bill to card ending 1111"
+ }
+]

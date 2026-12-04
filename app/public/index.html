@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#02594E">
+<title>Command Center · Henri's Buckhead</title>
+<link rel="icon" href="/assets/henris-logo-white.png"><link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Henri's Bakery &amp; Deli Buckhead Command Center home"><img class="brand-logo" src="/assets/henris-logo-white.png" alt="Henri's Bakery &amp; Deli, since 1929" width="140" height="81"><span class="brand-sub">BUCKHEAD · COMMAND CENTER</span></a>
+  <a class="signout" href="/logout">Sign out</a>
+</header>
+<p class="fake-banner" id="fakeBanner" hidden>Prototype · all sales, orders and events below are MADE-UP test data</p>
+<main id="main" class="dashboard">
+  <div class="page-heading"><h1>Good morning</h1><p id="todayLabel" class="date-label"></p></div>
+
+  <section class="today-panel" aria-labelledby="day-title">
+    <div class="section-heading"><h2 id="day-title">Today</h2><span class="source-label" id="todaySource">POS net sales</span></div>
+    <div class="today-grid">
+      <div>
+        <p class="sub">Sales today</p>
+        <p class="hero-number" id="todaySales">—</p>
+        <p class="sub" id="todaySalesSub">Waiting for the POS</p>
+        <p class="fc-line" id="fcMid">—</p>
+        <p class="sub" id="fcRange"></p>
+        <p class="sub basis" id="fcBasis"></p>
+        <p class="sub basis" id="fcAdjust"></p>
+      </div>
+      <div>
+        <p class="sub" id="wxTitle">Weather, open hours</p>
+        <p class="mid-line" id="wxLine">—</p>
+        <p class="sub" id="wxRain"></p>
+        <p class="sub basis" id="wxEffect"></p>
+      </div>
+      <div>
+        <p class="sub">Booked ahead for today</p>
+        <p class="mid-line" id="todayBooked">—</p>
+        <p class="sub" id="todayBookedSub">Checking bookings…</p>
+        <p class="sub ez-line" id="todayEz"></p>
+      </div>
+    </div>
+    <div class="hours-chart" id="hoursWrap" hidden>
+      <h3 class="chart-title">When to expect it <span class="sub">· usual <span id="hoursDay">day</span> shape × today's forecast</span></h3>
+      <div class="bars" id="hoursBars" role="img"></div>
+    </div>
+  </section>
+
+  <section class="three" aria-label="Yesterday and this month">
+    <article class="card"><h3 id="yTitle">Yesterday</h3><p class="big" id="yNet">—</p><p class="sub" id="ySub"></p><p class="sub" id="yCompare"></p></article>
+    <article class="card"><h3>Month to date</h3><p class="big" id="mtd">—</p><p class="sub" id="mtdSub"></p><p class="sub" id="mtdPace"></p></article>
+    <article class="card"><h3 id="projTitle">Month-end projection</h3><p class="big" id="proj">—</p><p class="sub" id="projSub"></p></article>
+  </section>
+
+  <section class="panel" aria-labelledby="months-title" id="monthsWrap" hidden>
+    <div class="section-heading"><h2 id="months-title">Monthly sales</h2><span class="source-label" id="monthsSource">POS net sales</span></div>
+    <div class="bars months" id="monthBars" role="img"></div>
+    <p class="sub" id="monthsNote"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="live-title">
+    <div class="section-heading"><h2 id="live-title">Live so far today</h2><p id="liveStamp" class="stamp" role="status">Loading…</p></div>
+    <div class="cards">
+      <article class="card"><h3>Net sales</h3><p class="big" id="liveNet">—</p></article>
+      <article class="card"><h3>Orders</h3><p class="big" id="liveOrders">—</p></article>
+      <article class="card"><h3>Average order</h3><p class="big" id="liveAvg">—</p></article>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="booked-title">
+    <div class="section-heading"><h2 id="booked-title">Booked orders</h2><span class="source-label">Today + next 7 days</span></div>
+    <div class="cards">
+      <article class="card"><h3>Orders</h3><p class="big" id="bkCount">—</p><p class="sub">POS, confirmed</p></article>
+      <article class="card"><h3>Booked value</h3><p class="big" id="bkValue">—</p><p class="sub">POS, incl. tax</p></article>
+      <article class="card"><h3>Pending</h3><p class="big" id="bkPending">—</p><p class="sub">Awaiting approval</p></article>
+    </div>
+    <p class="notice" id="bkNotice" role="status">Checking booked orders…</p>
+    <p class="notice warn" id="ezNotice" role="status" hidden></p>
+    <div id="orderList" class="order-list"></div>
+    <p class="footnote">Today shows only orders placed before today (not walk-ins or same-day online orders). Orders tagged <span class="tag">ezCater</span> come from ezCater and are not added to the POS counts or value above, since some are also entered in the POS. Cancelled or rejected ezCater orders are shown with their status and never counted.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="events-title">
+    <div class="section-heading"><h2 id="events-title">Upcoming events</h2><span class="source-label" id="eventsSource">Events sheet</span></div>
+    <p class="notice" id="eventsNotice" role="status">Loading events…</p>
+    <ul id="eventsList" class="events-list"></ul>
+  </section>
+
+  <footer><span>Henri's Bakery &amp; Deli · Buckhead</span><span>No AI runs on this page. Estimates are labeled.</span></footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
