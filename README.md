@@ -7,11 +7,11 @@ Managers' morning dashboard for Henri's Bakery & Deli stores: yesterday, today's
 ## Quick start (fake data)
 ```
 cd app
-npm run setup:sample   # copies public weather from sample-data/, generates FAKE sales/events into data/ (git-ignored)
+npm run setup:sample   # generates FAKE sales/events into app/data/ (git-ignored)
 npm start              # http://127.0.0.1:3120  (FAKE data, clearly bannered)
 npm test               # 100+ checks: math, PII allowlists, ezCater, Access JWT, weather, Clover import
 ```
-Repo layout: `app/` = the application (see `app/README.md`), `app/sample-data/` = the only data in the repo, `app/tests/fixtures/` = fake CSVs. Licence: not chosen yet.
+Repo layout: `app/` = the application (see `app/README.md`); `shared-data/weather/metro-atlanta/` = **shared real public weather for the five metro-Atlanta Henri's stores (Buckhead, Upper Westside, Brookhaven, Sandy Springs, Peachtree Corners), NOT for Clayton** (see its README and §4.4a), the only real data in the repo; `app/tests/fixtures/` = fake CSVs. Licence: not chosen yet.
 
 ---
 
@@ -84,6 +84,7 @@ Phone first: no sideways scroll at 390 px, 44 px touch targets, `textContent` on
 | `history.earliest_day` | first day shown and analysed | Monthly bars and weather/seasonal analysis start here. Set it to the first Clover day after importing Clover history. |
 | `history.clover.*` | CSV folder, date order, tip handling, API base | See §7A. Never holds a key. |
 | `weather.*` | see §4.4 | Thresholds; start with the defaults, re-tune only with data. |
+| `weather_archive.shared` | `"metro-atlanta"` | Past-weather set shared by metro stores (§4.4a). **`null` for Clayton** and any store outside metro Atlanta: it then pulls its own archive with its own lat/lon. |
 | **Toast restaurant GUID** | `TOAST_RESTAURANT_GUID` (env var, not in the file) | The store's Toast "restaurant external ID". Not a secret by itself, but keep it in the service environment with the client credentials. |
 | Port, metrics port | 3120, 20242 | One pair per store, see §9. |
 | Subdomain | e.g. `henris.<domain>` / `buckhead.<domain>` | One Cloudflare Access app per store, or one app listing all managers. |
@@ -133,7 +134,7 @@ A median of recent weeks lags a seasonal ramp. Use last year's shape between the
 
 Morning and afternoon rain are separate on purpose: a bakery-deli lives on morning traffic. NWS gives a *probability*, history gives an *amount*, so the forecast-side threshold is a judgment call and real effects will be somewhat weaker than measured.
 
-**History:** `node jobs/weather-archive.mjs` pulls real hourly weather from the Open-Meteo archive (`archive-api.open-meteo.com/v1/archive`, free, no key, `temperature_2m, apparent_temperature, precipitation`, °F, inches, `timezone=America/New_York`) for the store's coordinates, ≥ 2 years, open hours only, into `data/weather-archive.json`, and extends it daily. Note the archive snaps to a ~9 km grid cell (Buckhead request 33.8427,−84.3811 returned cell 33.8489,−84.3960, elevation 301 m) and Buckhead's 2024-07-01 → 2026-12-03 pull had full coverage of all 760 open days with no gaps.
+**History:** past hourly weather comes from the Open-Meteo archive (`archive-api.open-meteo.com/v1/archive`, free, no key, `temperature_2m, apparent_temperature, precipitation`, °F, inches, `timezone=America/New_York`). Metro-Atlanta stores read the shared committed set (§4.4a). `node jobs/weather-archive.mjs` adds a per-store pull with the store's own coordinates into `data/weather-archive.json`, for days the shared set lacks, or for everything if the store has no shared set (Clayton). The server extends it daily. The archive snaps to a ~9 km grid cell: the Buckhead request 33.8427,−84.3811 returned cell 33.8489,−84.3960, elevation 301 m. The 2024-07-01 → 2026-12-03 pull had full coverage with no gaps.
 
 **Analysis** (`jobs/weather-effect.mjs`, method in `lib/weather-effect.js`; writes `data/weather-effect.json` and a readable `data/weather-report.md`; runs each morning after the history job):
 1. For each `complete` day (excluding special-hours days and days with no weather) build a **seasonally fair baseline**: median sales of the same weekday within ±6 weeks (≤ 12 days), excluding the day itself, closed/missing days, holiday-hours days and **any weather-flagged day**; need ≥ 4 such days with **≥ 2 on each side** (a one-sided window at the edge of history lets a seasonal slope pose as weather). `ratio = sales / baseline`.
@@ -145,6 +146,15 @@ Morning and afternoon rain are separate on purpose: a bakery-deli lives on morni
 7. **Results file shape:** `{status, pos_source, days_analyzed, normal_days, archive_flag_counts, conditions:{hot|cold|rain_am|rain_pm:{days, multiplier, ci:[lo,hi], effect_pct, applied, reason}}, applied:[…], summary}`.
 
 **What the tests proved** (`tests/weather.mjs`, real archive weather + synthetic sales): a planted −10% hot-day and −8% morning-rain effect are found; unplanted classes are not applied; with no effect at all there were 3 false positives in 40 class-tests (expected ≈ 2); with big month steps and no effect, 1 in 32; seven months of history applies nothing. Hot days cluster in heat waves, so few hot days have clean baseline neighbours: expect the report to show fewer *usable* hot days than hot days. That is honest, not a bug.
+
+### 4.4a Shared metro-Atlanta weather data (one archive for five stores)
+
+Past weather for the weather-vs-sales analysis is the same for the metro-Atlanta stores, so the repo carries **one shared, real, public dataset** instead of five copies: `shared-data/weather/metro-atlanta/open-meteo-hourly.json`, plus a README in the same folder.
+- **Source:** the Open-Meteo Historical Weather API (ERA5/ERA5-Land reanalysis; CC BY 4.0). Requested at 33.842666, -84.381105; grid cell returned 33.848858, -84.39603, elevation 301 m. It covers **2024-07-01 → 2026-12-03**, keeping **06:00–20:59 every day**. Each store keeps only its own open hours at load time (`loadArchive()` in `lib/weather-archive.js`), so different hours are fine. Brookhaven closes at 6 PM; the others close at 5.
+- **Covers these Henri's stores** (from henrisbakery.com, 2026-12-04): **Buckhead** (56 East Andrews Dr NW), **Upper Westside** (2310 Coronet Way NW), **Brookhaven** (2163 Johnson Ferry Rd NE), **Sandy Springs** (6289 Roswell Rd NE), **Peachtree Corners** (5005 Peachtree Pkwy; the furthest at about 23 km from the grid cell, so switch it to its own pull if its weather effects look odd). It is a metro dataset, **not Buckhead-only**.
+- **NOT for Clayton** (102 South Main St., Clayton, North Georgia mountains: different climate). Clayton sets `"weather_archive": { "shared": null }` and pulls its own archive with its own coordinates. So does any future store outside metro Atlanta.
+- **How it is used:** config `"weather_archive": { "shared": "metro-atlanta" }`. The store's own `data/weather-archive.json` is layered on top. The daily job pulls with the store's own lat/lon for the days after the shared set ends and wins on overlap. If the shared file is missing, or for `null`, the per-store pull is the whole archive (the fallback).
+- **Refresh/extend (maintainer, then commit):** `node jobs/weather-archive.mjs --shared metro-atlanta [--from YYYY-MM-DD]`. Extend it backwards when a store imports older Clover history.
 
 ### 4.5 Hourly shape ("when to expect it")
 For each open hour, the **median share** of the day's sales over the same-weekday set (days with total > 0), renormalised to sum to 1. Each bar = share × today's forecast mid. Label bars at or above 75% of the peak; fade hours before now (Eastern); needs ≥ 3 usable days and ≥ 4 bars.
@@ -265,7 +275,7 @@ Taken from the live site `https://www.henrisbakery.com/` (computed styles, 2026-
 Manager's phone/laptop --HTTPS--> Cloudflare edge (Always Use HTTPS + Cloudflare Access: allowed manager emails)
    --Cloudflare Tunnel (NEW tunnel, one route: <subdomain> -> http://localhost:<APP_PORT>)--> 
    the PoC host (Windows): app on 127.0.0.1:<APP_PORT>  ==> verifies the Access JWT itself, fail closed
-        reads: data/history.json (daily store), weather.json (NWS), weather-archive.json, weather-effect.json, ezcater.json, events (Sheet CSV)
+        reads: data/history.json (daily store), weather.json (NWS), shared-data/weather/<set>/ + weather-archive.json, weather-effect.json, ezcater.json, events (Sheet CSV)
         outbound only: Toast API, api.weather.gov, archive-api.open-meteo.com, Google Sheet CSV
    ezCater reader (machine with signed-in browser profile) --POST /ingest/ezcater (bearer key)--> app
 ```
@@ -346,7 +356,7 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 1. **A Toast read-only API key** (client ID and secret for a read-only orders/config scope), **plus the restaurant GUID if Toast requires it** (it does for the orders endpoints: `Toast-Restaurant-External-ID`). Matt enters them into the service environment; they never go in a file in the repo or in chat.
 2. **Optionally, older sales history from Clover** (only for stores that moved from Clover to Toast): **either** a Clover read-only API key + merchant ID, **or** Clover CSV exports of orders/payments (§7A). CSVs are the safer default.
 
-**The bot finds everything else itself** and fills `config/<store>.json`: address, coordinates, timezone, weekly hours, and holiday hours, all from the store's page on henrisbakery.com (§3), then validates it with `tools/check-config.mjs` and shows the filled config to Matt before go-live. Managers are never asked for facts the website already states.
+**The bot finds everything else itself** and fills `config/<store>.json`: address, coordinates, timezone, weekly hours, holiday hours, and the weather set (`metro-atlanta` for metro stores, `null` = own pull for Clayton/out-of-metro, §4.4a), all from the store's page on henrisbakery.com (§3), then validates it with `tools/check-config.mjs` and shows the filled config to Matt before go-live. Managers are never asked for facts the website already states.
 
 **Set up by Matt/Dino (not by the store):**
 
@@ -366,7 +376,7 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 
 - Store: 56 East Andrews Dr NW, Atlanta 30305; (404) 237-0202; Mon–Sat 7–5, closed Sun; holiday hours as in §3. Sources: `https://www.henrisbakery.com/buckhead`, `https://catering.henrisbakery.com/online/viewAllLocations`, `https://atlanta.eater.com/venue/104447/henri-s`.
 - POS: Toast (per Matt). Online ordering on the site is Popmenu; catering ordering is the MONKEY Catering Platform; neither is the POS.
-- Built: full dashboard on **fake** Toast-shaped data (clearly bannered), 116 passing checks, screenshots in `screenshots-review/` (`-branded` set = current look), weather archive saved (760 open days, 2024-07-01 → 2026-12-03), weather analysis + seasonal adjustment built and tested.
+- Built: full dashboard on **fake** Toast-shaped data (clearly bannered), 120 passing checks, screenshots in `screenshots-review/` (`-branded` set = current look), shared metro-Atlanta weather archive saved (886 days, 2024-07-01 → 2026-12-03, §4.4a), weather analysis + seasonal adjustment built and tested.
 - **Not done / needs real inputs:** live Toast reader, Clover history (only if Henri's moved from Clover: CSVs or key), real weather-vs-sales measurement (needs real sales), ezCater reader (design only), events sheet, Access app + new tunnel + subdomain, Dino's OK. What each store must provide is §13.
 
 *Nothing in this document contains secrets, customer data, or another restaurant's sales numbers.*

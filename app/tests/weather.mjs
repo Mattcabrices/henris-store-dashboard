@@ -9,9 +9,23 @@ import { backtest } from '../jobs/backtest.mjs';
 import { JsonHistoryStore } from '../lib/store.js';
 
 let pass = 0, fail = 0; const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${d ? `  — ${d}` : ''}`); };
-const arch = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weather-archive.json'), 'utf8'));
+import { loadArchive, readShared } from '../lib/weather-archive.js';
+const arch = loadArchive();
 ok(Object.keys(arch.days).length >= 700 && arch.from <= '2024-07-01', 'Weather archive saved: 2+ years of open days', `${Object.keys(arch.days).length} days ${arch.from}..${arch.to}`);
 ok(Object.values(arch.days).every((d) => d.hours.length >= 8) && Object.keys(arch.days).every((d) => openHours(d)), 'Archive covers only open hours (no Sundays/holiday closures), ≥ 8 hours/day');
+
+// --- shared metro-Atlanta weather set ---
+const sh = readShared('metro-atlanta');
+ok(sh && sh.from <= '2024-07-01' && Object.values(sh.days).every((d) => d.hours.every((x) => x.h >= 6 && x.h < 21)) && Object.keys(sh.days).some((d) => weekday(d) === 0), 'Shared metro-atlanta set: 06–21 h every day incl. Sundays (stores filter to their own hours)', `${sh?.from}..${sh?.to}, grid ${sh?.grid_lat},${sh?.grid_lon}`);
+ok(arch.sources.some((x) => x.startsWith('shared:metro-atlanta')) && Object.values(arch.days).every((d) => d.hours.every((x) => x.h >= 7 && x.h < 17)), 'Store view = shared set filtered to this store\'s open hours');
+{ const { execFileSync } = await import('node:child_process'); const os = await import('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'henris-wx-')), next = addDays(sh.to, 1);
+  fs.writeFileSync(path.join(tmp, 'weather-archive.json'), JSON.stringify({ from: next, to: next, days: { [next]: { hours: [{ h: 9, t: 55, a: 55, p: 0 }] }, [sh.to]: { hours: [{ h: 9, t: -40, a: -40, p: 0 }] } } }));
+  const res = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `import { loadArchive } from ${JSON.stringify(path.join(import.meta.dirname, '..', 'lib', 'weather-archive.js'))}; const a = loadArchive(); console.log(JSON.stringify({ to: a.to, n: a.sources.length, last: a.days[${JSON.stringify(sh.to)}]?.hours[0]?.t, added: Boolean(a.days[${JSON.stringify(next)}]) }));`], { env: { PATH: process.env.PATH, HENRIS_DATA_DIR: tmp }, encoding: 'utf8' }));
+  ok(res.n === 2 && res.added && res.last === -40 && (openHours(next) ? res.to === next : true), 'Per-store pull extends the shared set and wins on overlapping days', JSON.stringify(res));
+  const none = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `import { loadArchive } from ${JSON.stringify(path.join(import.meta.dirname, '..', 'lib', 'weather-archive.js'))}; console.log(JSON.stringify(loadArchive()));`], { env: { PATH: process.env.PATH, HENRIS_DATA_DIR: tmp, HENRIS_SHARED_DIR: path.join(tmp, 'nothing-here') }, encoding: 'utf8' }));
+  ok(none && none.sources.length === 1 && none.sources[0].startsWith('per-store'), 'Without a shared set the store uses its own pull only (fallback)');
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 
 // --- classification thresholds ---
 const H = (fn) => Array.from({ length: 10 }, (_, i) => ({ h: 7 + i, t: 60, p: 0, ...fn(7 + i) }));

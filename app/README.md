@@ -9,7 +9,8 @@ npm start              # http://127.0.0.1:3120  (saves history + weather on star
 npm run ez:fake        # push sample ezCater orders (with PII that must be stripped)
 npm run ez:signedout   # simulate the ezCater session expiring
 npm test               # acceptance checks (math, PII, ezCater, sign-in) – server must be running for the HTTP part
-npm run weather:archive  # pull/extend real Open-Meteo hourly weather -> data/weather-archive.json
+npm run weather:archive  # per-store Open-Meteo pull (days the shared set lacks; whole archive if config weather_archive.shared is null, e.g. Clayton)
+node jobs/weather-archive.mjs --shared metro-atlanta   # maintainer: extend the shared metro-Atlanta set, then commit it
 npm run weather:measure  # classify days, bootstrap multipliers -> data/weather-effect.json + data/weather-report.md
 npm run backtest         # baseline vs seasonal forecast on saved history
 ```

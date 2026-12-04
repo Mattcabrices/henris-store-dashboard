@@ -1,5 +1,5 @@
 // Prepares data/ for the FAKE demo and the tests on a fresh checkout (idempotent; never overwrites existing files):
-//   sample-data/weather-archive.json  real public Open-Meteo weather (not store data)  -> data/
+//   (weather comes from the shared, committed set in ../shared-data/weather/<name>/; nothing to copy)
 //   fake events + a FAKE Toast-shaped sales history (clock pinned to 2026-12-04 so results are repeatable) + weather analysis.
 // Real deployments never run this: they use POS_SOURCE=toast and their own data/ (which git ignores).
 import fs from 'node:fs';
@@ -10,8 +10,6 @@ if ((process.env.POS_SOURCE || 'fake') !== 'fake') { console.error('setup-sample
 fs.mkdirSync(data, { recursive: true });
 const env = { ...process.env, HENRIS_NOW: '2026-12-04T11:20:00-05:00', POS_SOURCE: 'fake', HENRIS_DATA_DIR: data };
 const node = (f, args = []) => execFileSync(process.execPath, [path.join(root, f), ...args], { env, encoding: 'utf8' });
-const arch = path.join(data, 'weather-archive.json');
-if (!fs.existsSync(arch)) fs.copyFileSync(path.join(root, 'sample-data', 'weather-archive.json'), arch);
 if (!fs.existsSync(path.join(data, 'events.csv'))) node('tools/make-fake-data.mjs');
 if (!fs.existsSync(path.join(data, 'history.json'))) node('jobs/nightly.mjs');
 if (!fs.existsSync(path.join(data, 'weather-effect.json'))) node('jobs/weather-effect.mjs');

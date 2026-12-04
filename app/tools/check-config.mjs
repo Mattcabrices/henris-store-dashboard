@@ -6,7 +6,8 @@ const root = path.resolve(import.meta.dirname, '..');
 export function validate(value, schema, at = '$') {
   const errs = [], t = schema.type;
   const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
-  if (t && !(t === kind || (t === 'integer' && Number.isInteger(value)))) return [`${at}: expected ${t}, got ${kind}`];
+  const tOk = (x) => x === kind || (x === 'integer' && Number.isInteger(value));
+  if (t && !(Array.isArray(t) ? t.some(tOk) : tOk(t))) return [`${at}: expected ${t}, got ${kind}`];
   if (schema.enum && !schema.enum.includes(value)) errs.push(`${at}: must be one of ${schema.enum.join(', ')}`);
   if (schema.pattern && typeof value === 'string' && !new RegExp(schema.pattern).test(value)) errs.push(`${at}: does not match ${schema.pattern}`);
   if (typeof value === 'number') { if (schema.minimum !== undefined && value < schema.minimum) errs.push(`${at}: below ${schema.minimum}`); if (schema.maximum !== undefined && value > schema.maximum) errs.push(`${at}: above ${schema.maximum}`); }

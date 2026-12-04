@@ -7,6 +7,10 @@
   "timezone": "America/New_York",
   "lat": 33.842666,
   "lon": -84.381105,
+  "weather_archive": {
+    "_comment": "Past weather for the weather-vs-sales analysis. 'shared' names a committed regional set in shared-data/weather/<name>/ (metro-atlanta covers Buckhead, Upper Westside, Brookhaven, Sandy Springs, Peachtree Corners). null = pull this store's own archive with its own lat/lon (required for Clayton). The per-store pull also extends a shared set past its last day.",
+    "shared": "metro-atlanta"
+  },
   "business_day_cutoff_hour": 4,
   "hours": {
     "_comment": "0=Sunday. null = closed. [open, close] in local 24h hours.",

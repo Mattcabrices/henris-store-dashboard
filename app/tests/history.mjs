@@ -12,6 +12,7 @@ import { seasonalFactor } from '../lib/forecast.js';
 import { analyze } from '../lib/weather-effect.js';
 import { addDays, CONFIG, DATA_DIR, openHours, weekday } from '../lib/util.js';
 import { validate, schema } from '../tools/check-config.mjs';
+import { loadArchive } from '../lib/weather-archive.js';
 
 let pass = 0, fail = 0; const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${d ? `  — ${d}` : ''}`); };
 const here = import.meta.dirname, fx = (n) => path.join(here, 'fixtures', n);
@@ -91,7 +92,7 @@ const toastOnly = { ...ds.days }; mergeInto(ds, big.days);
 const baseDates = ['2025-11-05', '2025-11-12', '2025-11-19', '2025-11-26', '2025-12-03'].filter((d) => ds.days[d]);
 const f0 = seasonalFactor(toastOnly, '2025-12-10', baseDates), f1 = seasonalFactor(ds.days, '2025-12-10', baseDates);
 ok(f0.applied === false && /Not enough/.test(f0.basis) && f1.applied === true && f1.factor > 1, 'Seasonal factor: none from Toast alone, applied once Clover supplies last year', `${f0.basis} → ${f1.factor}`);
-const arch = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weather-archive.json'), 'utf8')).days;
+const arch = loadArchive().days;
 const a0 = analyze(toastOnly, arch), a1 = analyze(ds.days, arch);
 ok(a1.days_analyzed > a0.days_analyzed + 200, 'Weather analysis sees the longer run', `${a0.days_analyzed} → ${a1.days_analyzed} days`);
 ok(Object.keys(ds.days).filter((d) => d < '2025-07-01').length > 300 && ds.days['2025-07-01'].origin === 'toast', 'Merged store: Clover before Toast start, Toast from Toast start');
