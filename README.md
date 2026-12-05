@@ -3,19 +3,28 @@
 > **Prompt for a new store's manager bot** (replace `[LOCATION]` with the store name):
 >
 > ```
-> Please see https://github.com/Mattcabrices/henris-store-dashboard. Read the whole README.md and follow it to build the manager dashboard for Henri's [LOCATION].
+> Please see https://github.com/Mattcabrices/henris-store-dashboard. Read the whole README.md and follow it to clone, configure and extend (not rebuild) the manager dashboard for Henri's [LOCATION].
 > ```
 
 Managers' morning dashboard for Henri's Bakery & Deli stores: yesterday, today's forecast (same-weekday median, seasonal and measured-weather adjustment), booked orders, month pace. Plain Node 20+, **no npm dependencies, no AI at runtime, no chat**. Runs on Windows, macOS and Linux.
 
 **This repository contains only code, fake/sample data and public weather data.** No real sales, customer data, API keys or credentials. Real data lives in `app/data/` on the host (git-ignored) and secrets are environment variables.
 
+## Reuse, don't rebuild (agents: read this first)
+
+This repository is a **working, tested application**. To give a store its dashboard:
+
+1. **Clone** this repo and work in `app/`. Do not start a new project or copy pieces into a new structure.
+2. **Configure** it for the store: copy `app/config/henris.json` (the Buckhead example) to `app/config/<store>.json`, fill it from the store's page (§3), select it with `STORE_CONFIG=<store>`, and run `npm run check:config`. The page title, header and footer come from that file automatically. The keys (Toast required; Clover, ezCater optional) go in the service environment, never in files.
+3. **Extend** the existing implementation only where a gap is documented ("What is live-ready" in `app/README.md`, §14). **Do not rewrite or replace working modules** (server, forecast math, PII allowlist, Toast/Clover readers, ezCater webhook/reader, sign-in rules, preflight). Change code only to fill a documented gap or to fix a bug, and add or update a test in `app/tests/` with every change; `npm test` must stay green.
+4. Store-specific values belong in the config file only, never in code or HTML.
+
 ## Quick start (fake data)
 ```
 cd app
 npm run setup:sample   # generates FAKE sales/events into app/data/ (git-ignored)
 npm start              # http://127.0.0.1:3120  (FAKE data, clearly bannered)
-npm test               # 100+ checks: math, PII allowlists, ezCater, Access JWT, weather, Clover import
+npm test               # 220 checks: math, PII, Toast/Clover/ezCater (stubs), sign-in rules, weather, store config
 ```
 Repo layout: `app/` = the application (see `app/README.md`); `shared-data/weather/metro-atlanta/` = **shared real public weather for the five metro-Atlanta Henri's stores (Buckhead, Upper Westside, Brookhaven, Sandy Springs, Peachtree Corners), NOT for Clayton** (see its README and §4.4a), the only real data in the repo; `app/tests/fixtures/` = fake CSVs. Licence: not chosen yet.
 
@@ -26,7 +35,7 @@ Repo layout: `app/` = the application (see `app/README.md`); `shared-data/weathe
 **Audience:** any bot that builds or maintains a managers' morning dashboard ("Command Center") for a Henri's Bakery & Deli store.
 **Owner:** Matt Cabrices (IT). **Business owner of the data:** Dino / Henri's. **Worked example:** Buckhead (the first store).
 **Source code:** https://github.com/Mattcabrices/henris-store-dashboard (public repo; contains fake/sample data only, never real sales, keys or customer data).
-**Reference implementation:** `app/` next to this file (Node 20+, no npm dependencies, runs on Windows/macOS/Linux, ~40 files). Copy its *ideas and code*, change the store config, keep the rules below. Last updated 2026-12-04.
+**The implementation:** `app/` next to this file (Node 20+, no npm dependencies, runs on Windows/macOS/Linux). **Clone it, configure it for the store, extend it only for documented gaps; do not rebuild it** (see "Reuse, don't rebuild"). Last updated 2026-12-04.
 
 Self-contained on purpose: you should not need any other document. Where a number below is Buckhead's, it is marked *(Buckhead)*.
 
@@ -34,6 +43,7 @@ Self-contained on purpose: you should not need any other document. Where a numbe
 
 ## 0. Ground rules (read first, they override convenience)
 
+0. **Reuse, don't rebuild.** Clone this repo, configure it for the store and extend it only where a gap is documented. Never rewrite or replace a working module; every code change fills a documented gap or fixes a bug, with a test.
 1. **No AI at runtime. No chat on the page.** Every number comes from plain code reading the POS, saved files, a weather service and the ezCater feed. AI (you) builds and maintains the dashboard; it never runs inside it, so refreshes cost zero tokens.
 2. **Secrets never go in chat, logs, files you show, or Git.** That covers Toast client secret, Clover API token, Cloudflare tunnel token, ezCater password/cookies, ingest keys. Give Matt a command that prompts for the secret without echoing it, or reads it from a file only the service account can read. Prove a secret works with a test call, never by printing it.
 3. **Never type a password** to sign in anywhere or to use `sudo`/admin. Matt does that. If a session expires or a CAPTCHA appears, stop and tell Matt.
@@ -78,7 +88,7 @@ Phone first: no sideways scroll at 390 px, 44 px touch targets, `textContent` on
 
 | Field | Buckhead example | Notes |
 | --- | --- | --- |
-| `name`, `location` | Henri's Bakery & Deli, Buckhead | Page title and header. |
+| `name`, `short_name`, `location` | Henri's Bakery & Deli, Henri's, Buckhead | Page title (`short_name location`), header and footer: the server fills them into `index.html` at serve time, so a new store needs no HTML change. The file is chosen with `STORE_CONFIG=<store>` (default `henris`). |
 | `address` | 56 East Andrews Dr NW, Atlanta, GA 30305 | From the store page on henrisbakery.com. |
 | `lat`, `lon` | 33.842666, -84.381105 | The site's own schema.org `geo`. Used for NWS and Open-Meteo. |
 | `timezone` | America/New_York | All business dates are plain `YYYY-MM-DD` in this zone. |
@@ -189,7 +199,7 @@ Net sales, orders, average; "% vs a usual <weekday>" (median of the last 6 of th
 
 ---
 
-## 6. ezCater without API access (logged-in browser script)
+## 6. ezCater: signed webhook (preferred, needs ezCater API access) or signed-in browser reader (fallback)
 
 ### 6.0 Decision: how ezCater orders reach the dashboard (agreed with Matt, 2026-12-04)
 
@@ -214,7 +224,9 @@ Henri's has an ezCater account. There is no API access yet, so a small script on
 7. **Safety rules:** never store or type the ezCater password; if the session expires a human signs in again in that profile; never solve CAPTCHAs or evade bot checks; **read only** (never click accept, reject, edit or message: accepting stays with people); keep the profile folder private and out of off-machine backups; check ezCater's terms on automated access with Matt before relying on it.
 8. **Better long-term:** ask ezCater for API access (token + signed webhook: one POST-only, ≤ 64 KB path that verifies the signature and stores only the allowlisted fields). A middle option: parse ezCater's order emails with a script, still no AI.
 
-`tools/ezcater-reader.mjs` is a design skeleton (not run). One session with Matt finds the orders page and its JSON request, then fills in `ORDERS_PAGE`, `isOrdersResponse()` and `mapOrder()`.
+**Both paths are implemented.**
+- **Preferred, once the store has ezCater API access: the signed webhook** (`lib/ezcater-webhook.js`, logic reused from the sister restaurant's working webhook service, none of its data or secrets). `POST /webhooks/ezcater` only, 64 KB cap, `X-Ezcater-Signature: <timestamp>.<hex HMAC-SHA256 of "timestamp.body">` checked in constant time with `EZCATER_WEBHOOK_SECRET`, stale timestamps refused, events de-duplicated by id, answered 202 at once; an `accepted` event fetches the order from ezCater's GraphQL API with a read-only `EZCATER_API_TOKEN` asking only for allowlisted fields, `cancelled` marks it cancelled, failures retry 5 times then the page shows "couldn't read". This is the only path that skips Cloudflare Access (an Access **bypass** policy for that one path; the signature protects it). **Confirm with a live account:** header format, event keys, GraphQL field names.
+- **Fallback, without API access: the Playwright reader** (`tools/ezcater-reader.mjs`, working code, tested offline with a fake browser): persistent private profile, the page's own JSON (`EZCATER_JSON_URL_PATTERN`), ~15 min + 0–2 min jitter (open hours and 5 AM), lock file, push only on change, never types or stores the password (no form-filling code at all), never solves a CAPTCHA, read only, notifies (`EZCATER_NOTIFY_URL`) and pushes `signed_out/captcha/parse_error` on failure. Playwright is optional, for this tool only (`npm install --no-save playwright`). **Still needed:** one session with Matt to set `EZCATER_ORDERS_URL` and the JSON pattern, and a check of ezCater's terms.
 
 ---
 
@@ -226,7 +238,7 @@ ordersForBusinessDate(date, {asOf}) -> Order[]   throws PosUnavailable if unknow
 scheduledOrders(fromDate, toDate)   -> Order[]   future orders by promised date
 isClosed(date)                      -> boolean   POS confirms zero activity because closed
 ```
-`POS_SOURCE=fake` (default in the prototype) or `toast`. `sources/pos/toast.js` is a stub documenting the expected calls: Toast machine-client login (`/authentication/v1/authentication/login`, cache the token, never log it), `GET /orders/v2/ordersBulk?businessDate=YYYYMMDD&pageSize=100&page=N` with header `Toast-Restaurant-External-ID: <store GUID>`, scheduled orders appear as `approvalStatus: FUTURE` on their promised business date. **Confirm the exact endpoints, scopes and whether scheduled orders come through the API with Toast/Dino before coding the live reader** (those details came from documentation recall, not from Henri's account). Credentials come only from environment variables loaded from a file only the service account can read. Read-only credentials only.
+`POS_SOURCE=fake` (sample/demo) or `toast`. **`sources/pos/toast.js` is the live, read-only Toast reader** (logic reused from the sister restaurant's working Toast code, none of its data or IDs): `POST /authentication/v1/authentication/login` with `TOAST_MACHINE_CLIENT` client credentials, token cached until 60 s before `expiresIn` and refreshed once on a 401; `GET /orders/v2/ordersBulk?businessDate=YYYYMMDD&pageSize=100&page=N` until a short page, header `Toast-Restaurant-External-ID`, 250 ms between pages (5 requests/s limit), `Retry-After` on 429 and exponential backoff on 5xx/network errors (5 tries), 403 reported as a missing scope; the restaurant's `closeoutHour`/`timeZone` are compared with the config once and a mismatch is logged. Scheduled orders are read on their promised business date (`approvalStatus` FUTURE/APPROVED/NEEDS_APPROVAL). A zero-order day is `closed` only if the config hours say closed, otherwise `missing`. Credentials come only from `TOAST_CLIENT_ID`, `TOAST_CLIENT_SECRET`, `TOAST_RESTAURANT_GUID` (and optional https `TOAST_API_HOST`). Tested against recorded-shape stubs (paging, token expiry, 401, 429, 5xx, PII, nightly end to end). **Confirm with the store's real key:** the client's scopes and how scheduled orders appear, then reconcile one closed day with Toast's Sales Summary.
 
 Different measures (net vs gross, POS A vs POS B, Toast vs ezCater) are never added together.
 
@@ -236,7 +248,7 @@ Different measures (net vs gross, POS A vs POS B, Toast vs ezCater) are never ad
 
 Some stores have years of sales in Clover that Toast never saw. Those days make the seasonal adjustment and the weather measurement much better (a full year back is what the seasonal factor needs), so the dashboard can import them. **Toast API access is required for every store; Clover only adds older history on top of it.** Most stores are expected to have Clover API access, and that is the first choice. Only two ways in, both read-only, in this order:
 
-1. **First choice: Clover API access (expected for most stores; code is a stub until confirmed, `sources/history/clover-api.js`).** Merchant ID + a **read-only** token (Orders and Payments read). Calls `GET https://api.clover.com/v3/merchants/{mId}/orders?filter=createdTime>=..&filter=createdTime<..&expand=payments&limit=1000&offset=N` in windows of at most 90 days (Clover's limit for time filters). **All endpoints and fields are marked "confirm against live account"; it has never run against a real merchant.** First run must be `node jobs/import-clover.mjs --api --from YYYY-MM-DD --dry-run`, reconciled to Clover's own monthly report. A closed Clover account may not issue tokens at all, in which case use the CSV fallback (2).
+1. **First choice: Clover API access (expected for most stores; implemented in `sources/history/clover-api.js`, tested with stubs).** Merchant ID + a **read-only** token (Orders and Payments read). Calls `GET https://api.clover.com/v3/merchants/{mId}/orders?filter=createdTime>=..&filter=createdTime<..&expand=payments&limit=1000&offset=N` in 85-day windows (Clover's time filters return at most 90 days per request), `limit=1000` + `offset` paging, waits `Retry-After` (at least 1 s, then doubling) on 429 as Clover requires (16 requests/s per token), retries 5xx, stops at once on 401/403. **Built to Clover's documentation and tested with stubs, but it has never run against a real merchant**, so field meanings stay marked CONFIRM. First run must be `node jobs/import-clover.mjs --api --from YYYY-MM-DD --dry-run`, reconciled to Clover's own monthly report. A closed Clover account may not issue tokens at all, in which case use the CSV fallback (2).
 2. **Fallback: Clover CSV exports (only for a store with no Clover API access; no key).** A manager or Matt exports orders or payments from the Clover web dashboard (Transactions or Reports, Export, CSV, a date range at a time) and drops the files in `data/clover-csv/`. `node jobs/import-clover.mjs [--dry-run]` imports them; the nightly job also re-reads that folder, so dropping a file is enough.
 
 **What the importer reads** (`sources/history/clover-csv.js`; header spelling, case and punctuation are tolerated; the file header documents every accepted alias): order id, date/time, and one amount basis, chosen in this order: a *Net Sales* column; else *Subtotal − Discount*; else *Order Total* (or payment *Amount*) *− Tax* (and *− Tip* if config `history.clover.total_includes_tip` is true); a *Refund* column is subtracted. Rows whose status is void, deleted, cancelled, declined, failed, refunded, open or draft, or marked test mode, are dropped. A repeated order id (line-item or split-payment exports) counts as one order. Dates: ISO, `M/D/YYYY h:mm AM`, `D-Mon-YYYY`, `Mon D, YYYY`; no offset means store local time; `dmy` is a config option; the 4 AM business-day cutoff applies.
@@ -282,14 +294,15 @@ Manager's phone/laptop --HTTPS--> Cloudflare edge (Always Use HTTPS + Cloudflare
    the PoC host (Windows): app on 127.0.0.1:<APP_PORT>  ==> verifies the Access JWT itself, fail closed
         reads: data/history.json (daily store), weather.json (NWS), shared-data/weather/<set>/ + weather-archive.json, weather-effect.json, ezcater.json, events (Sheet CSV)
         outbound only: Toast API, api.weather.gov, archive-api.open-meteo.com, Google Sheet CSV
-   ezCater reader (machine with signed-in browser profile) --POST /ingest/ezcater (bearer key)--> app
+   ezCater (with API access) --POST /webhooks/ezcater (HMAC signature; Access bypass for this path only)--> app
+   ezCater reader fallback (machine with signed-in browser profile) --POST /ingest/ezcater (bearer key)--> app
 ```
 - **Ports** (loopback only; one pair per store; do not collide with other Command Centers on the same machine, e.g. another Command Center): Buckhead app **3120**, cloudflared metrics **20242**; next stores 3121/20243, 3122/20244, …
-- **App routes:** `GET /` (+ allowlisted assets), `/api/summary`, `/api/bookings`, `/api/events`, `/api/health`, `POST /ingest/ezcater` (own bearer key, not the Access token). Everything else 404; non-GET/POST 405.
+- **App routes:** `GET /` (index.html filled from the store config, + allowlisted assets), `/api/summary`, `/api/bookings`, `/api/events`, `/api/health` (mode and sign-in status only), `POST /webhooks/ezcater` (HMAC signature), `POST /ingest/ezcater` (own bearer key). Everything else 404; non-GET/POST 405.
 - **Headers:** `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`.
 - **Interfaces to keep clean** (so a Cloudflare move is easy): `PosReader` (§7), `HistoryStore` get/put/all (JSON file now, D1/SQLite later), the pure functions in `lib/morning.js`, `lib/forecast.js`, `lib/weather-effect.js`, `lib/allowlist.js`, `lib/ezcater-feed.js` ingest/view.
 - **No OS-specific scheduler:** the server runs the morning jobs in-process (history 4:30 AM ET, weather every 3 h, archive + analysis once a day), so it behaves the same on Windows, macOS and Linux. Run it as a service with NSSM/WinSW (Windows), `launchd` (macOS) or systemd (Linux), restart on failure.
-- **Env vars:** `PORT, HENRIS_DATA_DIR, POS_SOURCE, TOAST_API_HOST, TOAST_RESTAURANT_GUID, TOAST_CLIENT_ID, TOAST_CLIENT_SECRET, EVENTS_CSV_URL, EZCATER_INGEST_SHA256, REQUIRE_ACCESS, ACCESS_TEAM_DOMAIN, ACCESS_AUD, WEATHER_OFFLINE`, and `HENRIS_NOW` (demo/test clock only; never in production).
+- **Env vars:** `STORE_CONFIG, PORT, HENRIS_DATA_DIR, POS_SOURCE, TOAST_CLIENT_ID, TOAST_CLIENT_SECRET, TOAST_RESTAURANT_GUID, TOAST_API_HOST (optional), CLOVER_MERCHANT_ID, CLOVER_API_TOKEN, EZCATER_WEBHOOK_SECRET, EZCATER_API_TOKEN, EZCATER_INGEST_SHA256, EVENTS_CSV_URL, ACCESS_TEAM_DOMAIN, ACCESS_AUD, WEATHER_OFFLINE`; `REQUIRE_ACCESS` only for fake sample data; `HENRIS_NOW` (demo/test clock only; refused with real data).
 
 ---
 
@@ -298,8 +311,8 @@ Manager's phone/laptop --HTTPS--> Cloudflare edge (Always Use HTTPS + Cloudflare
 **Phase 1 — proof of concept on the owner's Windows machine (the PoC host), published on a subdomain of the owner's Cloudflare zone, for Dino to evaluate.**
 1. Node.js LTS; app in `C:\HenrisDashboard\app`; data in `C:\ProgramData\HenrisDashboard\data` (`HENRIS_DATA_DIR`; ACL Administrators + service account). Service via NSSM/WinSW (auto-start, restart on failure). Power plan: never sleep; Windows Update active hours at night.
 2. **Tunnel: a NEW tunnel (Matt is creating it), never another site's or any shared tunnel.** One tunnel per site: its own token, own connector, own routes, own metrics port. A shared token once let two machines serve one hostname. Matt installs the connector (`cloudflared service install <token>`, token pasted by Matt, never shown to a bot) with exactly one public hostname → `http://localhost:<APP_PORT>`. Creating the hostname adds a DNS record: Matt approves it.
-3. **Sign-in: Cloudflare Access** in front of the subdomain (self-hosted app; allow list = managers' emails + Matt + Dino; email one-time PIN or Google; 12 h session; free for small teams). Create it **before** the hostname goes live. Copy its AUD tag into `ACCESS_AUD`, team domain into `ACCESS_TEAM_DOMAIN`, set `REQUIRE_ACCESS=1`. The app verifies the `Cf-Access-Jwt-Assertion` RS256 signature, audience, issuer and expiry on every request except `/api/health` and the ezCater push.
-4. **Preflight before publishing and after any tunnel change:** `node deploy/preflight.mjs --metrics 127.0.0.1:20242` must say "Safe to publish": every content path (including `//api/x` and `/%61pi/x`) returns 401 signed-out, and every tunnel ingress rule points only at `http://localhost:<APP_PORT>` (plus an `http_status` catch-all), private-network routing off. Anything else: `cloudflared service stop` and fix.
+3. **Sign-in: Cloudflare Access** in front of the subdomain (self-hosted app; allow list = managers' emails + Matt + Dino; email one-time PIN or Google; 12 h session; free for small teams). Create it **before** the hostname goes live. Copy its AUD tag into `ACCESS_AUD`, team domain into `ACCESS_TEAM_DOMAIN`. **This is mandatory and cannot be switched off:** with any real data source (Toast/Clover/ezCater/events settings or Clover CSVs) the server refuses to start (exit 2, plain message) until both are set and well-formed (`lib/mode.js`); `REQUIRE_ACCESS` only matters for fake sample data. If the store uses the ezCater webhook, add an Access **bypass** policy for `POST /webhooks/ezcater` only. The app verifies the `Cf-Access-Jwt-Assertion` RS256 signature, audience, issuer and expiry on every request except `/api/health` and the ezCater push.
+4. **Preflight before publishing and after any tunnel change:** `node deploy/preflight.mjs --metrics 127.0.0.1:20242` must say "Safe to publish": the app reports live mode with Access enforced (or demo; sample mode always fails), the ezCater webhook refuses GET and unsigned POSTs, every content path (including `//api/x` and `/%61pi/x`) returns 401 signed-out, and every tunnel ingress rule points only at `http://localhost:<APP_PORT>` (plus an `http_status` catch-all), private-network routing off. Anything else: `cloudflared service stop` and fix.
 5. Monitoring: an external check that the hostname shows the Access login (not content) when signed out; a daily note if data is stale. Stop switch: stop the tunnel service or the app service.
 6. Backups (off the machine, encrypted): the data folder, config, the service environment (encrypted). Test a restore once.
 
@@ -313,7 +326,7 @@ Manager's phone/laptop --HTTPS--> Cloudflare edge (Always Use HTTPS + Cloudflare
 
 Build in this order and report to Matt after each step: (1) config + fake data + math, (2) page, (3) PII allowlist + tests, (4) weather archive + analysis + forecast wiring, (5) branding, (6) ezCater feed, (7) sign-in + preflight, (8) real Toast reader, (9) publish.
 
-**Acceptance checks** (the reference app's `npm test` runs 71: math/PII/ezCater 31, weather/seasonal 29, sign-in 11):
+**Acceptance checks** (the app's `npm test` runs 220: acceptance/PII/ezCater feed 31, weather/seasonal 33, Access JWT 11, Clover CSV+API 49, Toast reader 23, ezCater webhook+reader 35, run modes/webhook/preflight 30, store config 8):
 - [ ] Yesterday's net sales match the POS's own report for that day (real data: reconcile one closed day).
 - [ ] A closed holiday shows $0 and closed, and the month is not marked partial because of it.
 - [ ] A missing day shows "—" (never $0), flags the month partial, and blocks the precise projection and pace.
@@ -326,6 +339,8 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 - [ ] With the ezCater session signed out, the page shows "couldn't read · last updated <time>", the script stops, Matt is told.
 - [ ] Signed out, every page and API path is 401 (including `//api/x`, `/%61pi/x`); wrong audience, expired, wrong issuer, tampered and foreign-key tokens are refused; unreachable key server fails closed; a valid token works (positive control).
 - [ ] Tunnel preflight passes (only route is the app's port).
+- [ ] With any real data source and no complete Access config the server refuses to start (non-zero exit); with it, every content path needs a valid token; demo keeps its passcode gate.
+- [ ] A second store config renders its own name in the title, header and footer, with no other store's name anywhere in the HTML or API output.
 - [ ] No AI tokens used by any refresh (the dashboard makes no AI calls by construction; check provider usage over a day if any key exists).
 - [ ] 390 px and 1280 px screenshots: no sideways scroll, no console errors. Save to `screenshots-review/`.
 
@@ -381,7 +396,7 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 
 - Store: 56 East Andrews Dr NW, Atlanta 30305; (404) 237-0202; Mon–Sat 7–5, closed Sun; holiday hours as in §3. Sources: `https://www.henrisbakery.com/buckhead`, `https://catering.henrisbakery.com/online/viewAllLocations`, `https://atlanta.eater.com/venue/104447/henri-s`.
 - POS: Toast (per Matt). Online ordering on the site is Popmenu; catering ordering is the MONKEY Catering Platform; neither is the POS.
-- Built: full dashboard on **fake** Toast-shaped data (clearly bannered), 120 passing checks, screenshots in `screenshots-review/` (`-branded` set = current look), shared metro-Atlanta weather archive saved (886 days, 2024-07-01 → 2026-12-03, §4.4a), weather analysis + seasonal adjustment built and tested.
-- **Not done / needs real inputs:** live Toast reader, Clover history (Clover read-only API key + merchant ID first; CSV exports only if there is no Clover API access), real weather-vs-sales measurement (needs real sales), ezCater reader (design only), events sheet, Access app + new tunnel + subdomain, Dino's OK. What each store must provide is §13.
+- Built: full dashboard on **fake** Toast-shaped data (clearly bannered), live Toast reader, Clover API + CSV history, ezCater webhook + Playwright reader, mandatory Access in live mode, per-store config with no hard-coded store; 220 passing checks; screenshots in `screenshots-review/`; shared metro-Atlanta weather archive saved (886 days, 2024-07-01 → 2026-12-03, §4.4a).
+- **Needs real inputs to confirm (code is done):** the Toast key (scopes, scheduled orders, reconcile one closed day), a Clover read-only token (first `--dry-run` reconciliation; refunds not yet subtracted), ezCater API access for the webhook (header/event/field names) or one session with Matt for the reader (orders URL + JSON pattern, ezCater's terms), the Access app (team domain + AUD) + new tunnel + subdomain, the events sheet, Dino's OK. Real weather-vs-sales measurement needs real sales. What each store must provide is §13.
 
 *Nothing in this document contains secrets, customer data, or another restaurant's sales numbers.*
