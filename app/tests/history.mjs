@@ -98,7 +98,9 @@ ok(a1.days_analyzed > a0.days_analyzed + 200, 'Weather analysis sees the longer 
 ok(Object.keys(ds.days).filter((d) => d < '2025-07-01').length > 300 && ds.days['2025-07-01'].origin === 'toast', 'Merged store: Clover before Toast start, Toast from Toast start');
 
 // ---- API stub (no network: injected fetch with FAKE responses) ----
-ok(JSON.stringify(CloverApiHistory.windows('2025-01-01', '2025-06-30').map((x) => x.join('..'))) === JSON.stringify(['2025-01-01..2025-03-31', '2025-04-01..2025-06-29', '2025-06-30..2025-06-30']) && CloverApiHistory.windows('2025-01-01', '2025-03-31').length === 1, 'API: history walked in ≤ 90-day windows');
+{ const w = CloverApiHistory.windows('2025-01-01', '2025-06-30'); const span = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5 + 1;
+  ok(w[0][0] === '2025-01-01' && w.at(-1)[1] === '2025-06-30' && w.every(([a, b]) => span(a, b) <= 85) && w.every((x, i) => i === 0 || x[0] === new Date(Date.parse(w[i - 1][1]) + 864e5).toISOString().slice(0, 10)),
+    'API: history walked in contiguous ≤ 85-day windows (under Clover\'s 90-day time-filter cap)', JSON.stringify(w)); }
 const noKey = new CloverApiHistory({ merchantId: '', token: '' });
 let threw = null; try { await noKey.orders('2025-01-01', '2025-01-02'); } catch (e) { threw = e.name; }
 ok(noKey.ready === false && threw === 'HistoryNotConfigured', 'API: refuses without merchant id + token');
@@ -107,11 +109,26 @@ const fakeFetch = async (url, init) => { calls.push({ url, init }); const off = 
   const mk = (i) => ({ id: `O${i}`, createdTime: Date.parse('2025-02-03T14:30:00Z') + i, state: 'locked', testMode: false, total: 1080, customers: { elements: [{ firstName: 'Zed' }] }, payments: { elements: [{ result: 'SUCCESS', amount: 1080, taxAmount: 80 }] } });
   const els = off === 0 ? [...Array.from({ length: 1000 }, (_, i) => mk(i))] : [mk(5000), { ...mk(5001), state: 'open' }, { ...mk(5002), testMode: true }, { ...mk(5003), payments: { elements: [{ result: 'DECLINED', amount: 500, taxAmount: 0 }] } }];
   return { ok: true, status: 200, json: async () => ({ elements: els }) }; };
-const api = new CloverApiHistory({ merchantId: 'ABCDEFGH12345', token: 'FAKE-TOKEN', fetchFn: fakeFetch });
+const api = new CloverApiHistory({ merchantId: 'ABCDEFGH12345', token: 'FAKE-TOKEN', fetchFn: fakeFetch, sleep: async () => {} });
 const ad = await api.daysForRange('2025-02-01', '2025-02-28');
 const rowd = ad['2025-02-03'];
 ok(calls.length === 2 && calls[0].init.headers.Authorization === 'Bearer FAKE-TOKEN' && /\/v3\/merchants\/ABCDEFGH12345\/orders\?/.test(calls[0].url) && /expand=payments/.test(calls[0].url) && /offset=1000/.test(calls[1].url), 'API: paged request shape (bearer header, merchant path, expand, offset)');
 ok(rowd.orders === 1001 && rowd.net_sales === 10010 && rowd.hourly[9] === 10010 && rowd.origin === 'clover-api' && !JSON.stringify(ad).includes('Zed'), 'API: net = payments − tax, open/test/declined dropped, customers never copied', JSON.stringify([rowd.orders, rowd.net_sales]));
+ok(calls[0].url.includes(`filter=${encodeURIComponent('createdTime>=')}`) && calls[0].url.includes(`filter=${encodeURIComponent('createdTime<')}`) && /limit=1000/.test(calls[0].url), 'API: createdTime filters URL-encoded, limit=1000');
+{ // 429 with Retry-After, then a 503, then success: retried with the documented waits; a 401 is "not configured", not retried
+  const waits = []; let n = 0;
+  const flaky = async () => { n++; if (n === 1) return { ok: false, status: 429, headers: new Headers({ 'retry-after': '2' }) };
+    if (n === 2) return { ok: false, status: 503, headers: new Headers() }; return { ok: true, status: 200, json: async () => ({ elements: [] }) }; };
+  const a2 = new CloverApiHistory({ merchantId: 'ABCDEFGH12345', token: 'FAKE-TOKEN', fetchFn: flaky, sleep: async (ms) => { waits.push(ms); } });
+  await a2.orders('2025-02-01', '2025-02-02');
+  ok(n === 3 && waits[0] === 2000 && waits[1] >= 1000 && a2.stats.rate_limited === 1, 'API: 429 waits Retry-After (≥1 s), 5xx backs off, then succeeds', JSON.stringify(waits));
+  let calls401 = 0, e401 = null; const deny = async () => { calls401++; return { ok: false, status: 401, headers: new Headers() }; };
+  try { await new CloverApiHistory({ merchantId: 'ABCDEFGH12345', token: 'FAKE-TOKEN', fetchFn: deny, sleep: async () => {} }).orders('2025-02-01', '2025-02-02'); } catch (e) { e401 = e.name; }
+  ok(e401 === 'HistoryNotConfigured' && calls401 === 1, 'API: rejected token stops at once (no retry loop)');
+  let calls429 = 0, eMax = null; const always = async () => { calls429++; return { ok: false, status: 429, headers: new Headers() }; };
+  try { await new CloverApiHistory({ merchantId: 'ABCDEFGH12345', token: 'FAKE-TOKEN', fetchFn: always, sleep: async () => {} }).orders('2025-02-01', '2025-02-02'); } catch (e) { eMax = e.message; }
+  ok(calls429 === 6 && /429/.test(eMax || ''), 'API: gives up after 6 tries on persistent 429 (import fails, nothing saved)');
+}
 
 // ---- config schema ----
 const cfgOk = validate(JSON.parse(fs.readFileSync(path.join(here, '..', 'config', 'henris.json'), 'utf8')), schema());

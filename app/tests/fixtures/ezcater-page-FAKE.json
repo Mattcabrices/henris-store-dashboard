@@ -1,0 +1,22 @@
+{
+  "_comment": "FAKE data shaped like the JSON an ezCater caterer page / GraphQL API returns. Not real orders, people or places.",
+  "data": {
+    "caterer": {
+      "name": "Fake Test Caterer",
+      "upcomingOrders": {
+        "edges": [
+          { "node": { "orderNumber": "FK1-2AB", "status": "Accepted", "customer": { "fullName": "Pat Fakerson", "phone": "(404) 555-0142", "email": "pat@example.com" },
+            "deliveryAddress": { "street": "100 Imaginary Way", "city": "Atlanta" }, "noteToCaterer": "Gate code 7788",
+            "event": { "timestamp": "2026-12-07T16:30:00Z", "headcount": 30, "orderType": "DELIVERY", "catererHandoffFoodTime": "2026-12-07T16:00:00Z" },
+            "totals": { "subTotal": { "subunits": 42000 }, "salesTax": { "subunits": 3738 }, "tip": { "subunits": 4000 }, "customerTotalDue": { "subunits": 52238 } },
+            "catererCart": { "feesAndDiscounts": [{ "cost": { "subunits": 2500 } }],
+              "orderItems": [
+                { "name": "Boxed Lunch: Fake Turkey", "quantity": 20, "totalInSubunits": { "subunits": 28000 }, "specialInstructions": "call 404-555-0199", "customizations": [{ "name": "Chips" }] },
+                { "name": "Cookie Platter", "quantity": 2, "totalInSubunits": { "subunits": 14000 }, "customizations": [] } ] } } },
+          { "node": { "orderNumber": "FK1-9ZZ", "status": "Cancelled", "event": { "timestamp": "2026-12-08T13:00:00Z", "headcount": 12, "orderType": "TAKEOUT" },
+            "totals": { "subTotal": { "subunits": 9500 }, "customerTotalDue": { "subunits": 10345 } }, "catererCart": { "orderItems": [{ "name": "Sandwich Tray", "quantity": 1, "totalInSubunits": { "subunits": 9500 } }] } } }
+        ]
+      }
+    }
+  }
+}

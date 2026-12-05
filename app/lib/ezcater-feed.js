@@ -1,9 +1,13 @@
-// ezCater feed store. A small script (tools/ezcater-reader.mjs) on the machine with the signed-in ezCater browser
-// profile POSTs parsed orders here. This server never logs in to ezCater. Interface: ingest(body) / view().
+// ezCater feed store. Two ways in:
+//   1. PREFERRED once the store has ezCater API access: signed webhooks (lib/ezcater-webhook.js, POST /webhooks/ezcater).
+//   2. FALLBACK: a small script (tools/ezcater-reader.mjs) on the machine with the signed-in ezCater browser profile
+//      POSTs parsed orders to /ingest/ezcater.
+// ezView() merges both (webhook wins for the same order number). ezCater dollars are never added to POS totals. This server never logs in to ezCater. Interface: ingest(body) / view().
 // The push is authenticated with a bearer key; only its SHA-256 is stored (data/ezcater-ingest.sha256 or env).
 import crypto from 'node:crypto';
 import { readJSON, writeJSON } from './util.js';
 import { ezTicket } from './allowlist.js';
+import { webhookView } from './ezcater-webhook.js';
 
 const STATUSES = ['ok', 'signed_out', 'captcha', 'parse_error', 'unreachable'];
 export const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -30,7 +34,13 @@ export function ingest(body) {
 }
 
 export function ezView() {
-  const cur = readJSON('ezcater.json');
-  if (!cur) return { connected: false, orders: [] };
-  return { connected: true, status: cur.status, last_good_at: cur.last_good_at, failed_at: cur.failed_at, orders: cur.orders || [] };
+  const cur = readJSON('ezcater.json'), wh = webhookView();
+  if (!cur && !wh) return { connected: false, orders: [] };
+  const byNumber = new Map();
+  for (const o of cur?.orders || []) byNumber.set(o.number, o);
+  for (const o of wh?.orders || []) byNumber.set(o.number, o); // webhook copy wins
+  const orders = [...byNumber.values()];
+  if (!cur) return { connected: true, via: 'webhook', status: wh.failed ? 'webhook_error' : 'ok', last_good_at: wh.updated_at, failed_at: wh.failed ? wh.updated_at : null, orders };
+  const status = wh && !wh.failed ? 'ok' : cur.status;
+  return { connected: true, via: wh ? 'webhook+reader' : 'reader', status, last_good_at: wh && !wh.failed ? wh.updated_at : cur.last_good_at, failed_at: cur.failed_at, orders };
 }
