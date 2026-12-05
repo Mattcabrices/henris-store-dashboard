@@ -31,7 +31,7 @@ Self-contained on purpose: you should not need any other document. Where a numbe
 ## 0. Ground rules (read first, they override convenience)
 
 1. **No AI at runtime. No chat on the page.** Every number comes from plain code reading the POS, saved files, a weather service and the ezCater feed. AI (you) builds and maintains the dashboard; it never runs inside it, so refreshes cost zero tokens.
-2. **Secrets never go in chat, logs, files you show, or Git.** That covers Toast client secret, Cloudflare tunnel token, ezCater password/cookies, ingest keys. Give Matt a command that prompts for the secret without echoing it, or reads it from a file only the service account can read. Prove a secret works with a test call, never by printing it.
+2. **Secrets never go in chat, logs, files you show, or Git.** That covers Toast client secret, Clover API token, Cloudflare tunnel token, ezCater password/cookies, ingest keys. Give Matt a command that prompts for the secret without echoing it, or reads it from a file only the service account can read. Prove a secret works with a test call, never by printing it.
 3. **Never type a password** to sign in anywhere or to use `sudo`/admin. Matt does that. If a session expires or a CAPTCHA appears, stop and tell Matt.
 4. **Ask before anything hard to undo:** DNS or Cloudflare routes, deleting data, restarting a service people are using, reboots.
 5. **Every service listens on `127.0.0.1` only.** The only way in from outside is the Cloudflare tunnel, and it may point only at the dashboard's own port, which refuses everything without a valid sign-in.
@@ -229,12 +229,12 @@ Different measures (net vs gross, POS A vs POS B, Toast vs ezCater) are never ad
 
 ---
 
-## 7A. Clover history (stores that moved from Clover to Toast)
+## 7A. Clover history (older sales from before Toast)
 
-Some stores have years of sales in Clover that Toast never saw. Those days make the seasonal adjustment and the weather measurement much better (a full year back is what the seasonal factor needs), so the dashboard can import them. **Optional per store.** Only two ways in, both read-only:
+Some stores have years of sales in Clover that Toast never saw. Those days make the seasonal adjustment and the weather measurement much better (a full year back is what the seasonal factor needs), so the dashboard can import them. **Toast API access is required for every store; Clover only adds older history on top of it.** Most stores are expected to have Clover API access, and that is the first choice. Only two ways in, both read-only, in this order:
 
-1. **Clover CSV exports (preferred, no key).** A manager or Matt exports orders or payments from the Clover web dashboard (Transactions or Reports, Export, CSV, a date range at a time) and drops the files in `data/clover-csv/`. `node jobs/import-clover.mjs [--dry-run]` imports them; the nightly job also re-reads that folder, so dropping a file is enough.
-2. **Clover API key (stub, `sources/history/clover-api.js`).** Merchant ID + a **read-only** token (Orders and Payments read). Calls `GET https://api.clover.com/v3/merchants/{mId}/orders?filter=createdTime>=..&filter=createdTime<..&expand=payments&limit=1000&offset=N` in windows of at most 90 days (Clover's limit for time filters). **All endpoints and fields are marked "confirm against live account"; it has never run against a real merchant.** First run must be `node jobs/import-clover.mjs --api --from YYYY-MM-DD --dry-run`, reconciled to Clover's own monthly report. A closed Clover account may not issue tokens at all, in which case use CSVs.
+1. **First choice: Clover API access (expected for most stores; code is a stub until confirmed, `sources/history/clover-api.js`).** Merchant ID + a **read-only** token (Orders and Payments read). Calls `GET https://api.clover.com/v3/merchants/{mId}/orders?filter=createdTime>=..&filter=createdTime<..&expand=payments&limit=1000&offset=N` in windows of at most 90 days (Clover's limit for time filters). **All endpoints and fields are marked "confirm against live account"; it has never run against a real merchant.** First run must be `node jobs/import-clover.mjs --api --from YYYY-MM-DD --dry-run`, reconciled to Clover's own monthly report. A closed Clover account may not issue tokens at all, in which case use the CSV fallback (2).
+2. **Fallback: Clover CSV exports (only for a store with no Clover API access; no key).** A manager or Matt exports orders or payments from the Clover web dashboard (Transactions or Reports, Export, CSV, a date range at a time) and drops the files in `data/clover-csv/`. `node jobs/import-clover.mjs [--dry-run]` imports them; the nightly job also re-reads that folder, so dropping a file is enough.
 
 **What the importer reads** (`sources/history/clover-csv.js`; header spelling, case and punctuation are tolerated; the file header documents every accepted alias): order id, date/time, and one amount basis, chosen in this order: a *Net Sales* column; else *Subtotal − Discount*; else *Order Total* (or payment *Amount*) *− Tax* (and *− Tip* if config `history.clover.total_includes_tip` is true); a *Refund* column is subtracted. Rows whose status is void, deleted, cancelled, declined, failed, refunded, open or draft, or marked test mode, are dropped. A repeated order id (line-item or split-payment exports) counts as one order. Dates: ISO, `M/D/YYYY h:mm AM`, `D-Mon-YYYY`, `Mon D, YYYY`; no offset means store local time; `dmy` is a config option; the 4 AM business-day cutoff applies.
 
@@ -353,10 +353,10 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 
 ## 13. What each new store must provide (checklist)
 
-**Each store provides only:**
+**Each store provides only these:**
 
-1. **A Toast read-only API key** (client ID and secret for a read-only orders/config scope), **plus the restaurant GUID if Toast requires it** (it does for the orders endpoints: `Toast-Restaurant-External-ID`). Matt enters them into the service environment; they never go in a file in the repo or in chat.
-2. **Optionally, older sales history from Clover** (only for stores that moved from Clover to Toast): **either** a Clover read-only API key + merchant ID, **or** Clover CSV exports of orders/payments (§7A). CSVs are the safer default.
+1. **Required: a Toast read-only API key** (client ID and secret for a read-only orders/config scope), **plus the restaurant GUID if Toast requires it** (it does for the orders endpoints: `Toast-Restaurant-External-ID`). Matt enters them into the service environment; they never go in a file in the repo or in chat.
+2. **Expected for most stores: Clover API access** for older sales history, a Clover **read-only** API token (Orders and Payments read) + merchant ID (§7A). This is the first choice. **Fallback, only for a store with no Clover API access:** Clover CSV exports of orders/payments (§7A). Toast wins on every day both systems have.
 
 **The bot finds everything else itself** and fills `config/<store>.json`: address, coordinates, timezone, weekly hours, holiday hours, and the weather set (`metro-atlanta` for metro stores, `null` = own pull for Clayton/out-of-metro, §4.4a), all from the store's page on henrisbakery.com (§3), then validates it with `tools/check-config.mjs` and shows the filled config to Matt before go-live. Managers are never asked for facts the website already states.
 
@@ -379,6 +379,6 @@ Build in this order and report to Matt after each step: (1) config + fake data +
 - Store: 56 East Andrews Dr NW, Atlanta 30305; (404) 237-0202; Mon–Sat 7–5, closed Sun; holiday hours as in §3. Sources: `https://www.henrisbakery.com/buckhead`, `https://catering.henrisbakery.com/online/viewAllLocations`, `https://atlanta.eater.com/venue/104447/henri-s`.
 - POS: Toast (per Matt). Online ordering on the site is Popmenu; catering ordering is the MONKEY Catering Platform; neither is the POS.
 - Built: full dashboard on **fake** Toast-shaped data (clearly bannered), 120 passing checks, screenshots in `screenshots-review/` (`-branded` set = current look), shared metro-Atlanta weather archive saved (886 days, 2024-07-01 → 2026-12-03, §4.4a), weather analysis + seasonal adjustment built and tested.
-- **Not done / needs real inputs:** live Toast reader, Clover history (only if Henri's moved from Clover: CSVs or key), real weather-vs-sales measurement (needs real sales), ezCater reader (design only), events sheet, Access app + new tunnel + subdomain, Dino's OK. What each store must provide is §13.
+- **Not done / needs real inputs:** live Toast reader, Clover history (Clover read-only API key + merchant ID first; CSV exports only if there is no Clover API access), real weather-vs-sales measurement (needs real sales), ezCater reader (design only), events sheet, Access app + new tunnel + subdomain, Dino's OK. What each store must provide is §13.
 
 *Nothing in this document contains secrets, customer data, or another restaurant's sales numbers.*

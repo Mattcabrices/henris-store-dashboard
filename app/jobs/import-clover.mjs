@@ -2,7 +2,8 @@
 //   node jobs/import-clover.mjs                       import every .csv in data/clover-csv/ (or config history.clover.csv_dir)
 //   node jobs/import-clover.mjs file1.csv file2.csv   import specific files
 //   node jobs/import-clover.mjs --dry-run             parse and print the report, save nothing
-//   node jobs/import-clover.mjs --api --from 2023-01-01 --to 2025-06-30   (stub: Clover REST API, read-only token)
+//   node jobs/import-clover.mjs --api --from 2023-01-01 --to 2025-06-30   (FIRST CHOICE: Clover REST API, read-only token; stub until confirmed)
+// CSV import (the forms above) is the FALLBACK for a store with no Clover API access.
 //   options: --date-order dmy   --total-includes-tip
 // After importing, set config history.earliest_day to the first Clover day so the monthly bars start there.
 import path from 'node:path';

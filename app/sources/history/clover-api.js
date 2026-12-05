@@ -1,4 +1,5 @@
-// Clover REST API v3 history source: STUB. Written to the documented API but NEVER RUN against a live account.
+// Clover REST API v3 history source: the FIRST CHOICE for older history (most stores are expected to have Clover API
+// access; CSV exports in clover-csv.js are the fallback for a store without it). Toast always wins on overlap. STUB. Written to the documented API but NEVER RUN against a live account.
 // Every endpoint, filter and field below is marked CONFIRM AGAINST LIVE ACCOUNT: the first run on a real merchant must
 // be a --dry-run whose monthly totals are reconciled with Clover's Sales Summary before anything is saved.
 //

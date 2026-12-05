@@ -1,4 +1,5 @@
 // Clover sales/orders CSV exports -> daily history rows (net sales, orders, hourly sales).
+// FALLBACK: used only for a store with no Clover API access (clover-api.js is the first choice). Toast always wins on overlap.
 //
 // PRIVACY: only the columns picked below are ever read. Customer names, emails, phones, card details, employee names,
 // notes and every other column are dropped at parse time and are never stored, logged or put in the report. Output rows

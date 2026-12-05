@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Store config (config/<store>.json)",
-  "description": "One file per store. A store provides ONLY a Toast read-only API key (+ restaurant GUID if Toast requires it) and optionally Clover history; everything else here (address, coordinates, hours, holiday hours) is looked up by the bot from the store's page on henrisbakery.com and filled in. Secrets never live here: they are environment variables.",
+  "description": "One file per store. A store provides ONLY keys: a Toast read-only API key + restaurant GUID (required, every store) and, for older history, Clover API access (read-only token + merchant ID; expected for most stores, first choice) or, only if it has no Clover API access, Clover CSV exports (fallback). Toast wins on overlap; everything else here (address, coordinates, hours, holiday hours) is looked up by the bot from the store's page on henrisbakery.com and filled in. Secrets never live here: they are environment variables.",
   "type": "object",
   "required": [
     "name",
@@ -93,7 +93,7 @@
           "properties": {
             "csv_dir": {
               "type": "string",
-              "description": "folder (inside data/) scanned for Clover CSV exports"
+              "description": "folder (inside data/) scanned for Clover CSV exports (fallback for a store with no Clover API access)"
             },
             "date_order": {
               "type": "string",
