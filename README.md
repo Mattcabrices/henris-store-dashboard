@@ -1,5 +1,11 @@
 # Henri's store dashboard (Command Center)
 
+> **Prompt for a new store's manager bot** (replace `[LOCATION]` with the store name):
+>
+> ```
+> Please see https://github.com/Mattcabrices/henris-store-dashboard. Read the whole README.md and follow it to build the manager dashboard for Henri's [LOCATION].
+> ```
+
 Managers' morning dashboard for Henri's Bakery & Deli stores: yesterday, today's forecast (same-weekday median, seasonal and measured-weather adjustment), booked orders, month pace. Plain Node 20+, **no npm dependencies, no AI at runtime, no chat**. Runs on Windows, macOS and Linux.
 
 **This repository contains only code, fake/sample data and public weather data.** No real sales, customer data, API keys or credentials. Real data lives in `app/data/` on the host (git-ignored) and secrets are environment variables.
@@ -14,8 +20,6 @@ npm test               # 100+ checks: math, PII allowlists, ezCater, Access JWT,
 Repo layout: `app/` = the application (see `app/README.md`); `shared-data/weather/metro-atlanta/` = **shared real public weather for the five metro-Atlanta Henri's stores (Buckhead, Upper Westside, Brookhaven, Sandy Springs, Peachtree Corners), NOT for Clayton** (see its README and §4.4a), the only real data in the repo; `app/tests/fixtures/` = fake CSVs. Licence: not chosen yet.
 
 ---
-
-**Giving this to a store's manager bot?** Paste the prompt in [MANAGER-BOT-PROMPT.md](MANAGER-BOT-PROMPT.md) into a new Grok Bot. It points the bot back at this README.
 
 ## Working template for bots (build guide)
 
@@ -198,7 +202,6 @@ Net sales, orders, average; "% vs a usual <weekday>" (median of the last 6 of th
 - **No AI per refresh.** A bot is used only at build time to find the right page and request, and again only if the parser breaks.
 - **Long term: webhook.** The store owner asks ezCater for API access (the sister restaurant already has it). Then ezCater posts each order change, signed with a secret, to one path on the site: POST only, up to 64 KB, signature checked, only the allowlisted fields stored. That path is the only one that skips sign-in. This removes the browser and session problems entirely; request it in parallel with the browser approach.
 - **Middle option:** if ezCater order emails reach a store inbox, a script can parse those instead, still with no AI.
-
 
 Henri's has an ezCater account. There is no API access yet, so a small script on a machine that holds a signed-in browser session reads the upcoming-orders page. **No AI reads the page.**
 
