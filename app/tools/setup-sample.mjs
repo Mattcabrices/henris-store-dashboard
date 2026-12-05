@@ -5,10 +5,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { LIVE_ENV } from '../lib/mode.js';
 const root = path.resolve(import.meta.dirname, '..'), data = process.env.HENRIS_DATA_DIR || path.join(root, 'data');
 if ((process.env.POS_SOURCE || 'fake') !== 'fake') { console.error('setup-sample: refusing, POS_SOURCE is not fake'); process.exit(1); }
 fs.mkdirSync(data, { recursive: true });
-const env = { ...process.env, HENRIS_NOW: '2026-12-04T11:20:00-05:00', POS_SOURCE: 'fake', HENRIS_DATA_DIR: data };
+const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !LIVE_ENV.includes(k) && !/^(ACCESS_|REQUIRE_ACCESS|DEMO_)/.test(k))); // never pass real credentials on
+const env = { ...base, HENRIS_NOW: '2026-12-04T11:20:00-05:00', POS_SOURCE: 'fake', HENRIS_DATA_DIR: data };
 const node = (f, args = []) => execFileSync(process.execPath, [path.join(root, f), ...args], { env, encoding: 'utf8' });
 if (!fs.existsSync(path.join(data, 'events.csv'))) node('tools/make-fake-data.mjs');
 if (!fs.existsSync(path.join(data, 'history.json'))) node('jobs/nightly.mjs');

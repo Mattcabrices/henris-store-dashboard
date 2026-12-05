@@ -1,8 +1,9 @@
 // Sign-in check for the Windows PoC: Cloudflare Access sits in front of the subdomain (email one-time PIN or Google,
 // allowed manager emails only) and adds a signed JWT (Cf-Access-Jwt-Assertion) to every request. This verifies it.
-// Fail closed: with REQUIRE_ACCESS=1 any request without a valid token gets 401, even from the tunnel.
+// Fail closed: any request without a valid token gets 401, even from the tunnel.
 //   ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com   ACCESS_AUD=<application audience tag>
-// Local development (127.0.0.1, no tunnel) leaves REQUIRE_ACCESS unset.
+// When it applies is decided in lib/mode.js: ALWAYS in live mode (real data; the server will not start without both
+// settings), optional in sample mode (REQUIRE_ACCESS=1), never in demo mode (passcode gate instead).
 import crypto from 'node:crypto';
 
 let keys = { at: 0, list: [] };

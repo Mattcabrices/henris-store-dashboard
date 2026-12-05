@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Henri's Buckhead managers' morning dashboard (prototype, fake data by default). No dependencies, no AI.",
+  "description": "Henri's store managers' morning dashboard (one config file per store; fake data by default). No dependencies, no AI.",
   "engines": {
     "node": ">=20"
   },
@@ -11,7 +11,7 @@
     "setup:fake": "node tools/make-fake-data.mjs",
     "start": "node server.js",
     "nightly": "node jobs/nightly.mjs",
-    "test": "node tools/setup-sample.mjs && node tests/run.mjs && node tests/weather.mjs && node tests/access.mjs && node tests/history.mjs",
+    "test": "node tools/setup-sample.mjs && node tests/run.mjs && node tests/weather.mjs && node tests/access.mjs && node tests/history.mjs && node tests/toast.mjs && node tests/ezcater.mjs && node tests/mode.mjs && node tests/store-config.mjs",
     "weather:measure": "node jobs/weather-effect.mjs",
     "weather:archive": "node jobs/weather-archive.mjs",
     "backtest": "node jobs/backtest.mjs",
@@ -19,6 +19,8 @@
     "ez:signedout": "node tools/fake-ezcater-push.mjs signed_out",
     "setup:sample": "node tools/setup-sample.mjs",
     "import:clover": "node jobs/import-clover.mjs",
-    "check:config": "node tools/check-config.mjs"
+    "check:config": "node tools/check-config.mjs",
+    "ezcater:reader": "node tools/ezcater-reader.mjs",
+    "preflight": "node deploy/preflight.mjs"
   }
 }

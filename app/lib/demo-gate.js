@@ -5,6 +5,8 @@
 // rate-limited per client IP. The ezCater push endpoint is disabled in demo mode.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { CONFIG } from './util.js';
+import { LIVE_ENV } from './mode.js';
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const sessions = new Map(); const fails = new Map();
@@ -14,7 +16,7 @@ export function demoConfig(env = process.env) {
   if (env.DEMO_PUBLIC !== '1') return null;
   const problems = [];
   if ((env.POS_SOURCE || 'fake') !== 'fake') problems.push('POS_SOURCE is not fake');
-  for (const k of ['TOAST_CLIENT_ID', 'TOAST_CLIENT_SECRET', 'TOAST_API_HOST', 'TOAST_RESTAURANT_GUID', 'EVENTS_CSV_URL', 'EZCATER_INGEST_SHA256']) if (env[k]) problems.push(`${k} is set`);
+  for (const k of LIVE_ENV) if (env[k]) problems.push(`${k} is set`);
   if (env.REQUIRE_ACCESS === '1') problems.push('REQUIRE_ACCESS=1 conflicts with demo mode');
   let pass = '';
   try { pass = fs.readFileSync(env.DEMO_PASSCODE_FILE || '', 'utf8').trim(); } catch { problems.push('DEMO_PASSCODE_FILE missing'); }
@@ -23,6 +25,7 @@ export function demoConfig(env = process.env) {
   return { passHash: sha(pass) };
 }
 
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ip = (req) => String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
 function cookie(req) { const m = /(?:^|;\s*)henris_demo=([A-Za-z0-9_-]{43})/.exec(req.headers.cookie || ''); return m ? m[1] : null; }
 
@@ -34,8 +37,8 @@ export function demoSignedIn(req) {
 }
 
 export const LOGIN_HTML = (msg = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Henri's Command Center · demo</title><link rel="stylesheet" href="/style.css"></head><body>
-<header class="site-header"><span class="brand"><img class="brand-logo" src="/assets/henris-logo-white.png" alt="Henri's Bakery &amp; Deli, since 1929" width="140" height="81"><span class="brand-sub">COMMAND CENTER · DEMO</span></span></header>
+<title>${esc(CONFIG.short_name || CONFIG.name)} ${esc(CONFIG.location)} Command Center · demo</title><link rel="stylesheet" href="/style.css"></head><body>
+<header class="site-header"><span class="brand"><img class="brand-logo" src="/assets/henris-logo-white.png" alt="${esc(CONFIG.name)} logo" width="140" height="81"><span class="brand-sub">${esc(String(CONFIG.location || '').toUpperCase())} · COMMAND CENTER · DEMO</span></span></header>
 <p class="fake-banner">Proof of concept · all numbers are MADE-UP test data</p>
 <main class="dashboard"><section class="panel login-panel"><div class="section-heading"><h2>Demo passcode</h2></div>
 <form method="post" action="/demo-login" class="login-form"><label for="pc">Enter the passcode you were given</label>
