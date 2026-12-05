@@ -1,6 +1,7 @@
 {
   "_comment": "Henri's Bakery & Deli, Buckhead. Facts from the official site's schema.org data (https://www.henrisbakery.com/buckhead), read 2026-12-04. Re-check before go-live.",
   "name": "Henri's Bakery & Deli",
+  "short_name": "Henri's",
   "location": "Buckhead",
   "address": "56 East Andrews Dr NW, Atlanta, GA 30305",
   "site": "https://www.henrisbakery.com/buckhead",

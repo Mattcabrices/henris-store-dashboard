@@ -1,7 +1,8 @@
 // Validates config/*.json against config/store.schema.json (small built-in checker: type, required, enum, pattern, range).
-//   node tools/check-config.mjs [config/henris.json]
+//   node tools/check-config.mjs [config/<store>.json]   (default: the file STORE_CONFIG selects, else config/henris.json)
 import fs from 'node:fs';
 import path from 'node:path';
+import { configPath } from '../lib/util.js';
 const root = path.resolve(import.meta.dirname, '..');
 export function validate(value, schema, at = '$') {
   const errs = [], t = schema.type;
@@ -19,7 +20,7 @@ export function validate(value, schema, at = '$') {
 }
 export const schema = () => JSON.parse(fs.readFileSync(path.join(root, 'config', 'store.schema.json'), 'utf8'));
 if (process.argv[1]?.endsWith('check-config.mjs')) {
-  const f = process.argv[2] || path.join(root, 'config', 'henris.json');
+  const f = process.argv[2] || configPath();
   const e = validate(JSON.parse(fs.readFileSync(f, 'utf8')), schema());
   console.log(e.length ? e.join('\n') : `${path.basename(f)}: OK`); process.exit(e.length ? 1 : 0);
 }

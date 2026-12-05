@@ -16,10 +16,16 @@
   ],
   "properties": {
     "name": {
-      "type": "string"
+      "type": "string",
+      "description": "brand name shown in the header/footer (e.g. Henri's Bakery & Deli)"
+    },
+    "short_name": {
+      "type": "string",
+      "description": "short brand name for the page title (e.g. Henri's); defaults to name"
     },
     "location": {
-      "type": "string"
+      "type": "string",
+      "description": "store/location name shown in the page title, header and footer (e.g. Buckhead)"
     },
     "address": {
       "type": "string"

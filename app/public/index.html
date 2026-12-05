@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Double-brace placeholders are filled from the store config (config/<store>.json) by server.js at serve time. -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#02594E">
-<title>Command Center · Henri's Buckhead</title>
+<title>Command Center · {{STORE_SHORT}} {{STORE_LOCATION}}</title>
 <link rel="icon" href="/assets/henris-logo-white.png"><link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to dashboard</a>
 <header class="site-header">
-  <a class="brand" href="/" aria-label="Henri's Bakery &amp; Deli Buckhead Command Center home"><img class="brand-logo" src="/assets/henris-logo-white.png" alt="Henri's Bakery &amp; Deli, since 1929" width="140" height="81"><span class="brand-sub">BUCKHEAD · COMMAND CENTER</span></a>
+  <a class="brand" href="/" aria-label="{{STORE_NAME}} {{STORE_LOCATION}} Command Center home"><img class="brand-logo" src="/assets/henris-logo-white.png" alt="{{STORE_NAME}} logo" width="140" height="81"><span class="brand-sub">{{STORE_LOCATION_UPPER}} · COMMAND CENTER</span></a>
   <a class="signout" href="/logout">Sign out</a>
 </header>
 <p class="fake-banner" id="fakeBanner" hidden>Prototype · all sales, orders and events below are MADE-UP test data</p>
@@ -86,7 +87,7 @@
     <ul id="eventsList" class="events-list"></ul>
   </section>
 
-  <footer><span>Henri's Bakery &amp; Deli · Buckhead</span><span>No AI runs on this page. Estimates are labeled.</span></footer>
+  <footer><span>{{STORE_NAME}} · {{STORE_LOCATION}}</span><span>No AI runs on this page. Estimates are labeled.</span></footer>
 </main>
 <script src="/app.js"></script>
 </body>

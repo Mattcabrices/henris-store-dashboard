@@ -1,7 +1,7 @@
-// Henri's morning view. Every value goes in with textContent (never innerHTML). Numbers come from the server's
+// Store morning view (store name/location/time zone come from the server's store config). Every value goes in with textContent (never innerHTML). Numbers come from the server's
 // allowlisted JSON. No AI.
 (() => {
-  const TZ = 'America/New_York';
+  let TZ; // the store's time zone, from /api/summary (config "timezone"), set on first load
   const $ = (id) => document.getElementById(id);
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = text; if (cls) n.className = cls; return n; };
   const fin = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -14,7 +14,7 @@
   const day = (s, o) => new Date(`${s}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
   const mon = (ym, long) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: long ? 'long' : 'short', ...(long ? { year: 'numeric' } : {}) });
   const time = (iso) => { const d = new Date(iso); return isNaN(d) ? 'time unknown' : d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }); };
-  const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? 'unknown' : d.toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
+  const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? 'unknown' : d.toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); };
   const etDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ });
   let S = null; const openTickets = new Set();
 
@@ -198,7 +198,7 @@
 
   async function get(u) { const r = await fetch(u, { headers: { Accept: 'application/json' } }); if (r.status === 401) { location.reload(); throw new Error('signed out'); } if (!r.ok) throw new Error(u); return r.json(); }
   async function refresh() {
-    try { S = await get('/api/summary'); $('fakeBanner').hidden = !S.restaurant.fake; today(S); cards(S); } catch (e) { $('liveStamp').textContent = 'Could not load the latest numbers'; $('liveStamp').classList.add('warn'); }
+    try { S = await get('/api/summary'); if (S.restaurant?.timezone) TZ = S.restaurant.timezone; $('fakeBanner').hidden = !S.restaurant.fake; today(S); cards(S); } catch (e) { $('liveStamp').textContent = 'Could not load the latest numbers'; $('liveStamp').classList.add('warn'); }
     try { renderBookings(await get('/api/bookings')); } catch { $('bkNotice').textContent = 'Could not load booked orders'; }
     try { renderEvents(await get('/api/events')); } catch { $('eventsNotice').textContent = 'Could not load events'; }
   }

@@ -1,9 +1,19 @@
-// Small date/number helpers. All business dates are plain 'YYYY-MM-DD' strings in America/New_York.
+// Small date/number helpers. All business dates are plain 'YYYY-MM-DD' strings in the STORE's time zone (config "timezone").
 import fs from 'node:fs';
 import path from 'node:path';
 
 export const ROOT = path.resolve(import.meta.dirname, '..');
-export const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'henris.json'), 'utf8'));
+// Store selection: STORE_CONFIG = a name in config/ (e.g. "henris" or "midtown") or a path to a JSON file.
+// Default: config/henris.json (the Buckhead example). Every store-specific value (name, location, address, coordinates,
+// hours, time zone, weather set) comes from this one file; nothing store-specific is hard-coded anywhere else.
+export function configPath(v = process.env.STORE_CONFIG) {
+  if (!v) return path.join(ROOT, 'config', 'henris.json');
+  if (/[\\/]/.test(v) || v.endsWith('.json')) return path.resolve(v);
+  if (!/^[a-z0-9][a-z0-9_-]{0,60}$/i.test(v)) throw new Error(`STORE_CONFIG "${v}" is not a config name or a .json path`);
+  return path.join(ROOT, 'config', `${v}.json`);
+}
+export const CONFIG_FILE = configPath();
+export const CONFIG = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
 export const TZ = CONFIG.timezone;
 // History window: Toast is asked from TOAST_START; the monthly bars and analyses start at HISTORY_START (earlier = Clover imports).
 export const TOAST_START = CONFIG.history?.toast_start || CONFIG.pos_history_start;
@@ -29,10 +39,12 @@ export const monthStart = (s) => `${s.slice(0, 7)}-01`;
 export function median(a) { const v = [...a].sort((x, y) => x - y), n = v.length; if (!n) return null; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; }
 export const round2 = (n) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : null);
 
-// Local wall-clock time in ET -> Date (handles EST/EDT by probing the offset).
+// Local wall-clock time in the store's time zone -> Date (handles daylight saving by probing the UTC offset).
+// (Named etDate/etParts for history: the first stores are all US Eastern. The zone comes from config.timezone.)
 export function etDate(dateStr, hour, minute = 0) {
   const guess = new Date(`${dateStr}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00Z`);
-  for (const off of [5, 4]) { const d = new Date(guess.getTime() + off * 3600e3); const p = etParts(d); if (p.date === dateStr && p.hour === hour) return d; }
+  const offs = [5, 4, 6, 7, 8, 9, 10, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, 11, 12];
+  for (const off of offs) { const d = new Date(guess.getTime() + off * 3600e3); const p = etParts(d); if (p.date === dateStr && p.hour === hour && p.minute === minute) return d; }
   return new Date(guess.getTime() + 5 * 3600e3);
 }
 

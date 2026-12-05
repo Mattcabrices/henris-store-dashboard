@@ -26,7 +26,7 @@
 // If the same order id repeats (line-item or split-payment exports): order-level columns (total, subtotal, net sales) are
 // taken once per order; payment-level columns (amount, tax, tip, refund) are summed.
 // Dates: ISO, M/D/YYYY h:mm AM/PM, D-Mon-YYYY h:mm AM TZ, "Mon D, YYYY h:mm AM". Without an offset the time is store local
-// time (America/New_York); EST/EDT/ET labels are treated as local (labels are unreliable across daylight saving).
+// time (the store config "timezone"); EST/EDT/ET labels are treated as local (labels are unreliable across daylight saving).
 // Business day: 4 AM cutoff, same as Toast.
 import fs from 'node:fs';
 import path from 'node:path';
