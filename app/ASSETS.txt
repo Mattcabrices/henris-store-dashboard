@@ -1,0 +1,15 @@
+HENRI'S BRANDING ASSETS — used for Dino's proof of concept ONLY. Get the owner's (Dino's) OK before any wider use.
+
+Logo   public/assets/henris-logo-white.png  (1394x806, white on transparent, "HENRI'S BAKERY & DELI · SINCE 1929")
+       Source: https://popmenucloud.com/kegziasw/ec6e2a87-8666-40f1-87b0-5113bded1486.png
+       (the "white logo" listed in the schema.org data of https://www.henrisbakery.com/buckhead and shown in the site header).
+       Downloaded 2026-12-04. Trademark of Henri's Bakery & Deli (the logo shows "TM").
+Colors Read from the live site's computed styles (https://www.henrisbakery.com/, 2026-12-04):
+       #02594E teal (headings, buttons)   #06594E teal (nav bar)    #022E28 dark teal   #0D0C0C near-black text
+       #ADD3CE mint   #6BAFA6 sage   #E5F1F0 mist   #0A4F8A link blue   #666666 grey   (page tint #F2F7F6 and line #D5E6E3 are derived from mist)
+       #E8620C orange is NOT a Henri's color: it is the dashboard's ezCater tag (functional, from the sister restaurant's dashboard design).
+Fonts  Outfit (body, numbers) and Voltaire (headings, uppercase) — the two fonts the site itself loads. Both are SIL Open Font License
+       from Google Fonts; latin subsets self-hosted in public/assets/fonts/ (so the strict CSP stays 'self'):
+       https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2
+       https://fonts.gstatic.com/s/voltaire/v23/1Pttg8PcRfSblAvGvTovaqQ.woff2
+Nothing else (no photos) is used.
