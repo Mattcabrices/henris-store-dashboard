@@ -15,6 +15,8 @@ Repo layout: `app/` = the application (see `app/README.md`); `shared-data/weathe
 
 ---
 
+**Giving this to a store's manager bot?** Paste the prompt in [MANAGER-BOT-PROMPT.md](MANAGER-BOT-PROMPT.md) into a new Grok Bot. It points the bot back at this README.
+
 ## Working template for bots (build guide)
 
 **Audience:** any bot that builds or maintains a managers' morning dashboard ("Command Center") for a Henri's Bakery & Deli store.
