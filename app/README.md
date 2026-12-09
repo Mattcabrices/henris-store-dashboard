@@ -60,7 +60,7 @@ Secrets only via the service environment / files only the service account can re
 | Piece | State |
 | --- | --- |
 | Toast reader | Implemented and tested against recorded-shape stubs (paging, token expiry, 401, 429, 5xx, PII). **Needs the store's real key** to confirm scopes and how scheduled orders appear; reconcile one closed day with Toast's Sales Summary. |
-| Clover API | Implemented to Clover's docs and tested with stubs. **Needs a real read-only token** for the first `--dry-run` reconciliation (refunds are not subtracted yet; confirm net-sales basis). |
+| Clover API | **New code, not from Galla's** (Galla's Command Center never read from Clover). Implemented to Clover's docs and tested with stubs; **has not yet run against a real Clover account**. **Needs a real read-only token** for the first `--dry-run` reconciliation (refunds are not subtracted yet; confirm net-sales basis). |
 | Clover CSV | Working (fallback). |
 | ezCater webhook | Implemented and tested (signature, de-dup, hydration, allowlist). **Needs ezCater API access** (subscriber secret + token) to confirm header format, event keys and GraphQL fields. |
 | ezCater reader | Working code tested with a fake browser. **Needs one session with Matt** to set the orders page URL and JSON pattern, and a check of ezCater's terms. |
